@@ -25,7 +25,7 @@ int main(void) {
     double price = 2.50;
     
     printf("Items: %d\n", items);
-    printf("Price: %.2f", price);
+    printf("Price: %.2f\n", price);
     
 
     return 0;
