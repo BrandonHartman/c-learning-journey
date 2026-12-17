@@ -21,8 +21,8 @@
 
 int main(void) {
     // your code goes here
-    var items = 3;
-    var price = 2.50;
+    int items = 3;
+    double price = 2.50;
     
     printf("Items: %d\n", items);
     printf("Price: %.2f", items);
