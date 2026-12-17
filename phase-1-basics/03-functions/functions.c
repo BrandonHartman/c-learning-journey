@@ -18,7 +18,7 @@
 #include "functions.h"
 
 int square(int n) {
-    return n * 2;
+    return n * n;
 }
 
 int rectangle_perimeter(int width, int height) {
