@@ -6,6 +6,11 @@ what it does for you.
 
 Each lesson teaches one idea you'll reuse forever.
 
+## Now
+- **Lesson 03, step 1 (`square`).** The job is in the code pad.
+  Their last try gave back n times 2. Pad tests are set for step 1.
+- In a new chat: say "where was I?", then work in the pad.
+
 ## Phase 1: C basics
 - [x] 01. Hello, C: compiling, `printf`
 - [x] 02. Variables and math

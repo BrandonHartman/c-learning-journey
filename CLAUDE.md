@@ -92,8 +92,9 @@ and say "where was I?". Long chats cost more per message.
   compiler or sanitizer complained about, which line, and *why*.
 - Short phrases they may use: "run", "check", "hint", "show me <file>",
   "explain that", "next", "where was I?", "show me the solution".
-- "Where was I?": read `ROADMAP.md` and the current lesson file, then say
-  in 2–3 lines what's done and the next step.
+- "Where was I?": read the "## Now" part of `ROADMAP.md` (not whole lesson
+  files), say in 2–3 lines where they are, and give the pad link. Keep
+  "## Now" up to date after every step.
 
 ## Keep usage low
 - Format replies for a phone: short paragraphs, code lines under about 50
