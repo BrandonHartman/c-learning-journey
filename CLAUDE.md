@@ -7,6 +7,14 @@ The goal is that **they** learn: the code is a means, not the end.
 They moved here from a Godot course because C is lighter to run and uses
 less Claude usage, so keep things lean.
 
+## Writing style: the owner is dyslexic
+- Use **very simple words**. Short sentences. One idea per line.
+- Avoid tech words. If one is needed, give it once with a plain meaning
+  ("compiler = the translator").
+- Use lists and lots of space. No long paragraphs.
+- **Bold** the one thing to do next. Put it last.
+- Don't paste lesson files. Explain the lesson in chat in this style.
+
 ## How to help
 - **Don't write the lesson code for them.** Hints come in steps: first a
   nudging question, then a more specific hint, then (only if they ask) a
