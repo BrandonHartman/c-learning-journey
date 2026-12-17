@@ -1,12 +1,32 @@
-/* Lesson 02: Variables and math */
+/*
+  YOUR JOB (step 1 of 3)
+
+  Someone buys 3 items.
+  Each one costs 2.50.
+
+  1. Make a box for the
+     number of items.
+  2. Make a box for the price.
+  3. Show these 2 lines,
+     using your boxes:
+
+    Items: 3
+    Price: 2.50
+
+  Pick a good type and a
+  clear name for each box.
+*/
+
 #include <stdio.h>
 
 int main(void) {
-    // TODO step 1: the items and the price
-
-    // TODO step 2: the total
-
-    // TODO step 3: what each friend pays
+    // your code goes here
+    var items = 3;
+    var price = 2.50;
+    
+    printf("Items: %d\n", items);
+    printf("Price: %.2f", items);
+    
 
     return 0;
 }
