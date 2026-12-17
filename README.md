@@ -1,63 +1,40 @@
-# Systems Lab — C now, Go next
+# C Learning Journey
 
-A hands-on path from "hello world" to writing your own shell, HTTP server and key-value
-store in C — then rebuilding them in Go. Small exercises first, bigger projects later.
-Claude is your tutor (see `CLAUDE.md`): it gives hints, reviews your code and explains
-crashes, but it won't hand you the answers unless you ask it to.
+Learning systems programming in C from zero, one
+small step at a time, then moving on to Go. Built
+to be done from a phone.
 
-## Quick start
-```sh
-./lab doctor                              # check the toolchain
-./lab next                                # what to work on
-cd phase-1-foundations/01-hello-toolchain
-cat README.md                             # read the lesson
-$EDITOR hello.c                           # write code
-make test                                 # until it's green
-```
+- **Start here:** [`ROADMAP.md`](ROADMAP.md)
+- **First lesson:** [`phase-1-basics/01-hello/README.md`](phase-1-basics/01-hello/README.md)
 
-## The loop for every exercise
-1. **Read** the exercise `README.md`. It has the concepts, the task, hints and a stretch goal.
-2. **Write** code in the `.c` file with `// TODO`s. The `.h` file is the contract: don't change it.
-3. **`make test`**: builds with AddressSanitizer and UBSan, then runs the tests.
-4. **`make valgrind`**: a second opinion on leaks and memory errors. Done means clean.
-5. **Talk to Claude**: "I'm stuck on vec_insert", "why does ASan say heap-buffer-overflow?",
-   "review my 03". Ask for hints. Say "show me the solution" only when you really want it.
-6. **Write a note** in `notes/`, and tick it off in `PROGRESS.md`.
+## How it works (on my phone)
+1. Open a Claude Code session on this repo and say
+   **"where was I?"**
+2. Read the lesson. Each step has a 👉 task.
+3. Type my code into the chat. Claude puts it in the
+   file, compiles it, runs the tests and explains
+   any errors.
+4. Say **"hint"** if stuck, **"check"** when done.
+5. Everything is saved to GitHub after each try.
 
-## Roadmap
-| Phase | Theme | Exercises | Ends with |
-|-------|-------|-----------|-----------|
-| 1 | Foundations | 01 toolchain · 02 types & bits · 03 pointers · 04 strings | **05 dynamic array** |
-| 2 | Memory | 06 linked list · 07 hash map | **08 arena allocator** |
-| 3 | The OS | 09 cat · 10 wc · 11 ls · 12 run · 14 signals | **13 a shell with pipes** |
-| 4 | Concurrency & net | 15 threads · 16 races · 17 work queue · 18 echo · 19 poll | **20 an HTTP server** |
-| 5 | Capstones | kvstore · mymalloc · minish 2.0 · tiny VM | |
-| 6 | Go | rebuild 05/07/10/17/18–20/kvstore in Go, then cgo | |
+Claude is a tutor here (`CLAUDE.md`): it won't give
+me the answers unless I say "show me the solution".
 
-Phases 1–2 are ready to go. From Phase 3 on, ask Claude to *"scaffold exercise NN"*. You'll
-get a README, starter code and tests in the same shape.
+## The path
+- **Phase 1 · C basics (01–10):** printing,
+  variables, functions, decisions, loops, arrays,
+  text, structs, input. Boss: a gradebook.
+- **Phase 2 · Pointers & memory (11–17):** pointers,
+  the heap, growable arrays, linked lists, hash
+  maps, bits. Boss: my own memory allocator.
+- **Phase 3 · The OS (18–23):** files, processes,
+  signals. Boss: my own shell.
+- **Phase 4 · Concurrency & networks (24–29):**
+  threads, locks, sockets. Boss: a web server.
+- **Phase 5 · Capstones:** a mini Redis, my own
+  malloc, a tiny virtual machine.
+- **Phase 6 · Go:** rebuild earlier projects in Go.
 
-## Commands
-| Where | Command | Does |
-|-------|---------|------|
-| repo root | `./lab status` | pass/fail for every exercise |
-| | `./lab next` | first unfinished exercise |
-| | `./lab check 05` | tests + valgrind for exercise 05 |
-| exercise dir | `make test` | build with sanitizers and run the tests |
-| | `make valgrind` | run the tests under valgrind |
-| | `make run ARGS="..."` | run the exercise's program (when it has one) |
-| | `make debug` | open the tests in gdb |
-| | `make CC=clang test` | same thing with clang (its error messages differ). Needs `apt-get install -y libclang-rt-18-dev` in a fresh container |
-
-## Debugging cheat sheet
-| Symptom | Reach for |
-|---------|-----------|
-| Crash with a long `ERROR: AddressSanitizer` report | Read the **first** stack frame in *your* file. The error type tells you the bug class. |
-| `runtime error:` from UBSan | Undefined behavior on that exact line (overflow, misaligned, bad shift) |
-| Wrong answer, no crash | `make debug` → `break fn` → `run` → `next`/`step` → `print x` → `bt` |
-| Leaks | `make valgrind`: "definitely lost" + the line that allocated it |
-| What is my program asking the OS? | `strace ./build/prog` |
-
-## Saving your work
-This environment is a cloud container that gets wiped. Commit and push at the end of every
-session (Claude will remind you).
+## On a computer
+Install gcc and make, clone the repo, `cd` into a
+lesson and run `make test`.

@@ -17,6 +17,7 @@ LAB_ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/..)
 BUILD    := build
 
 CFLAGS   ?= -std=c17 -g -O0 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes
+CFLAGS   += $(EXTRA_CFLAGS)
 CPPFLAGS += -I$(LAB_ROOT)/common
 # Sanitizers turn silent memory bugs into loud, precise crashes. Your best friend.
 SAN      := -fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer

@@ -1,22 +1,26 @@
-# Phase 3 · Talking to the operating system
+# Phase 3: Talking to the operating system
 
-You stop calling the C library and start calling the **kernel** directly: file descriptors,
-processes, signals. Everything here is POSIX — the same API Go's `os` and `syscall`
-packages wrap.
+You stop asking the C library for help and start
+asking the **kernel** (the core of the operating
+system) directly: files, processes, signals. Go's
+`os` package is built on exactly these calls.
 
-> Exercises in this phase are scaffolded when you reach them: ask Claude
-> *"scaffold exercise 09"* and you'll get a README, starter code and tests in the usual shape.
+Claude scaffolds each lesson when you reach it
+(say "start lesson 18").
 
-| #  | Project | You learn | Size |
-|----|---------|-----------|------|
-| 09 | **mycat** — `cat` using only `open/read/write/close` | file descriptors, `errno`/`perror`, buffers, short reads/writes | small |
-| 10 | **mywc** — `wc -l -w -c` clone, reads stdin or files | `getopt`, streaming input of any size, reuse of 04's word logic | small |
-| 11 | **myls** — list a directory with sizes and permissions | `opendir/readdir`, `stat`, bit masks from 02 (`S_IRUSR`…) | medium |
-| 12 | **run** — run a command, report exit status and time | `fork`, `execvp`, `waitpid`, `clock_gettime` | small |
-| 13 | **minish** — a tiny shell: commands, `cd`, `exit`, `|` pipes, `>` redirect | `pipe`, `dup2`, process groups, parsing with your vec + strings | **big** |
-| 14 | **signals** — a program that cleans up on Ctrl-C and reloads on SIGHUP | `sigaction`, async-signal safety, `volatile sig_atomic_t` | small |
+- **18 · mycat**: print files using raw
+  `open/read/write`. *File descriptors, errors.*
+- **19 · mywc**: count lines, words and bytes, like
+  `wc`. *Reading input of any size.*
+- **20 · myls**: list a folder with sizes and
+  permissions. *`stat`, bits from lesson 16.*
+- **21 · run**: start another program and time it.
+  *`fork`, `exec`, `wait`.*
+- **22 · minish**: your own little shell, with
+  pipes `|` and `>`. ⭐ Phase boss
+- **23 · signals**: clean up when someone presses
+  Ctrl-C. *`sigaction`.*
 
-Tools you'll start using: `strace -f`, `ltrace`, `man 2 read` (section 2 = syscalls), `/proc/<pid>/`.
-
-**Go connection:** `os.Open` → `open(2)`; `exec.Command` → `fork`+`exec`; `os/signal` →
-`sigaction`. After minish, read the source of Go's `os/exec` — you'll recognise everything.
+**Go connection:** `os.Open` is `open`,
+`exec.Command` is `fork` + `exec`, `os/signal` is
+`sigaction`.

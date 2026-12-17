@@ -1,18 +1,22 @@
-# Phase 4 · Concurrency and networking
+# Phase 4: Doing many things at once, and networks
 
-Threads, locks, sockets. This is where C gets genuinely hard — and where Go's design starts
-to make complete sense.
+Threads, locks, sockets. This is where C gets
+genuinely hard, and where Go's design starts to
+make complete sense.
 
-> Scaffolded on demand: ask Claude *"scaffold exercise 15"*.
+Claude scaffolds each lesson when you reach it.
 
-| #  | Project | You learn | Size |
-|----|---------|-----------|------|
-| 15 | **parallel sum** — split a big array across N pthreads | `pthread_create/join`, passing args via `void *`, speedup vs cores | small |
-| 16 | **race lab** — a broken counter, then fix it 3 ways | data races, `-fsanitize=thread`, mutex, atomics (`<stdatomic.h>`) | small |
-| 17 | **work queue** — a thread-safe bounded queue + worker pool | condition variables, producer/consumer, shutdown | medium |
-| 18 | **echo server** — TCP server, one client at a time, then thread-per-client | `socket/bind/listen/accept`, byte order, `nc` for testing | medium |
-| 19 | **poll server** — same server, single thread, many clients | `poll`/`epoll`, non-blocking I/O, per-connection buffers | **big** |
-| 20 | **http-lite** — serve static files over HTTP/1.0 to a real browser | request parsing, headers, `sendfile`, path-traversal security | **big** |
+- **24 · parallel sum**: split work across threads.
+- **25 · race lab**: break a counter with two
+  threads, then fix it three ways.
+- **26 · work queue**: a pool of worker threads.
+- **27 · echo server**: your first network server;
+  test it with `nc`.
+- **28 · poll server**: one thread, many clients.
+- **29 · http-lite**: a web server a real browser
+  can visit. ⭐ Phase boss
 
-**Go connection:** goroutines + channels replace 15–17 in ~20 lines. `net.Listen` +
-`go handle(conn)` is 18. Go's runtime does 19 for you (it *is* an epoll loop under the hood).
+**Go connection:** goroutines and channels replace
+24–26 in about 20 lines. `net.Listen` plus
+`go handle(conn)` is 27. Go's runtime does 28 for
+you.

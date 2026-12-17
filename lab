@@ -31,7 +31,7 @@ case "${1:-help}" in
     for d in $(exercises); do
       if ! passes "$d"; then echo "Next up: $d"; echo "Read:    $d/README.md"; exit 0; fi
     done
-    echo "Everything scaffolded passes! Ask Claude to scaffold the next exercise." ;;
+    echo "Everything scaffolded passes! Ask Claude to start the next lesson." ;;
   doctor)
     for t in gcc clang make gdb valgrind strace clang-format; do
       if command -v "$t" >/dev/null; then printf '  ✔ %-13s %s\n' "$t" "$("$t" --version 2>/dev/null | head -1 || true)"
