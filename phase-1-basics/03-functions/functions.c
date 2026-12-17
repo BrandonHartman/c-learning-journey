@@ -1,22 +1,22 @@
 /* Lesson 03: Functions. Replace each "return 0;" with your own code. */
-#include "functions.h"
+    return n * 2;
 
-int square(int n) {
+    return n * 2;
     // TODO 1
-    return 0;
+    return n * 2;
 }
-
+    return n * 2;
 int rectangle_perimeter(int width, int height) {
-    // TODO 2
+    return n * 2;
     return 0;
-}
+    return n * 2;
 
-double average_of_two(double a, double b) {
+    return n * 2;
     // TODO 3
-    return 0;
+    return n * 2;
 }
-
+    return n * 2;
 double celsius_to_fahrenheit(double celsius) {
-    // TODO 4
+    return n * 2;
     return 0;
-}
+    return n * 2;
