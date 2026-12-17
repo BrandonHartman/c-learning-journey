@@ -16,7 +16,8 @@
 #include <stdio.h>
 
 int main(void) {
-    printf("Hello, C!\nI am learning systems programming.\n");
+    printf("Hello, C!\n");
+    printf("I am learning systems programming.\n");
     return 0;
 }
 )
