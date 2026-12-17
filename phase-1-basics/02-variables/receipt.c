@@ -1,31 +1,31 @@
 /*
-  YOUR JOB (step 1 of 3)
+  YOUR JOB (step 2 of 3)
 
-  Someone buys 3 items.
-  Each one costs 2.50.
+  Step 1 is done! ✔
 
-  1. Make a box for the
-     number of items.
-  2. Make a box for the price.
-  3. Show these 2 lines,
-     using your boxes:
+  Now add a 3rd line:
 
-    Items: 3
-    Price: 2.50
+    Total: 7.50
 
-  Pick a good type and a
-  clear name for each box.
+  Make the computer work out
+  the total from your 2 boxes.
+  Don't type 7.50 yourself!
+
+  Math signs in C:
+    +  add       -  take away
+    *  times     /  divide
 */
 
 #include <stdio.h>
 
 int main(void) {
-    // your code goes here
     int items = 3;
     double price = 2.50;
+    double total = items + price;
     
     printf("Items: %d\n", items);
     printf("Price: %.2f\n", price);
+    printf("Total: %.2f\n", total);
     
 
     return 0;
