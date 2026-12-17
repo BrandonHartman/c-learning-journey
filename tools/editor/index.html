@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C code pad</title>
-<meta name="claude:search" content="A dark, phone-friendly code editor with colored syntax for learning C. The current task sits as a comment at the top of the code. You type code in a large clear editor with a row of symbol keys, and tap Save so Claude can run the tests. Test results appear under the editor in green or red. Like a tiny mobile IDE or code playground.">
+<meta name="claude:search" content="A dark, phone-friendly code editor with colored syntax for learning C. The current task sits as a comment at the top of the code. You type code with a row of symbol keys, then tap Debug or Run: a small C interpreter runs it in the page and a terminal below shows test results and errors in plain words. Passing code is sent to Claude. Like a tiny mobile IDE or code playground.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -42,6 +42,12 @@ textarea{position:relative;display:block;width:100%;color:transparent;-webkit-te
 .ghost{height:52px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:700 17px "Atkinson Hyperlegible",sans-serif}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .msg{font-size:17px;color:var(--soft)}
+.run{height:52px;padding:0 24px;border:0;border-radius:12px;background:#4fd08a;color:#06140c;font:700 19px "Atkinson Hyperlegible",sans-serif}
+.dbg{height:52px;padding:0 18px;border:2px solid #ffd866;border-radius:12px;background:transparent;color:#ffd866;font:700 18px "Atkinson Hyperlegible",sans-serif}
+.run:disabled,.dbg:disabled{opacity:.5}
+.term{background:#090b0e;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:16px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:140px;color:#d6dbe4}
+.term .ok{color:#4fd08a}.term .bad{color:#ff8a80}.term .tip{color:#ffd866}.term .dim{color:#8a98ab}.term .you{color:#6cc4ff}
+.term button{margin-top:10px}
 .res{border-radius:12px;padding:12px 14px;margin-top:4px}
 .res.pass{background:var(--okbg);color:var(--ok)}
 .res.fail{background:var(--badbg);color:var(--bad)}
@@ -67,18 +73,21 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div class="keys" id="keys" aria-label="Symbol keys"></div>
 
 <div class="row">
-<button class="save" id="save">Save</button>
+<button class="run" id="run">▶ Run</button>
+<button class="dbg" id="debug">Debug</button>
 <button class="ghost" id="undo">Undo</button>
 <span class="msg" id="msg"></span>
 </div>
 
-<div class="res wait" id="res"><b>No results yet</b>Tap Save, then say <strong>check</strong> in the chat.</div>
+<div class="term" id="term" aria-live="polite"><span class="dim">$ Ready.
+Debug: test your code and see every error.
+Run: test it, and if it's right, send it to Claude.</span></div>
 </main>
 
 <script>
 {
 const $=i=>document.getElementById(i);
-const ta=$('code'),gut=$('gut'),msg=$('msg'),res=$('res');
+const ta=$('code'),gut=$('gut'),msg=$('msg'),term=$('term');
 const KEYS=['Tab','{','}','(',')',';','"',"'",'=','<','>','+','-','*','/','%','[',']','&','|','!','#','\\','_',',','.'];
 $('keys').innerHTML=KEYS.map(k=>`<button type="button" data-k="${k==='"'?'&quot;':k}">${k==='Tab'?'⇥':k.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')}</button>`).join('');
 
@@ -117,7 +126,7 @@ const ro=new ResizeObserver(()=>lines());ro.observe(ta);
 function dirty(){return ta.value!==synced}
 function note(t){msg.textContent=t}
 function remember(){history.push(ta.value);if(history.length>100)history.shift()}
-function changed(){lines();store.set({code:ta.value,synced});note(dirty()?'Not saved yet':'')}
+function changed(){lines();store.set({code:ta.value,synced});note('')}
 
 function insert(t){
   remember();
@@ -146,43 +155,161 @@ const saved=store.get();
 if(saved){ta.value=saved.code||'';synced=saved.synced||''}
 lines();
 
-function showResult(r){
-  if(!r||!r.status){return}
-  res.className='res '+(r.status==='pass'?'pass':r.status==='fail'?'fail':'wait');
-  res.textContent='';
-  const h=document.createElement('b');h.textContent=r.headline||(r.status==='pass'?'All tests pass!':'Not yet');res.append(h);
-  if(r.explain){const p=document.createElement('p');p.textContent=r.explain;res.append(p)}
-  if(r.output){const pre=document.createElement('pre');pre.textContent=r.output;res.append(pre)}
+/* ---------- terminal ---------- */
+function out(text,cls){const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=text+'\n';term.append(sp)}
+function clear(){term.textContent=''}
+
+/* ---------- C runner: picoc (a small C interpreter) in a worker ---------- */
+const PICOC_URL='https://cdn.jsdelivr.net/npm/picoc-js@1.0.12/dist/bundle.umd.js';
+const WSRC=`self.onmessage=e=>{try{importScripts(e.data.url)}catch(err){postMessage({fail:1});return}
+postMessage({ready:1});
+try{picocjs.runC(e.data.code,l=>postMessage({line:String(l)}))}catch(err){postMessage({crash:String(err&&err.message||err)})}};`;
+const WURL=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));
+function runC(code){return new Promise(res=>{
+  const w=new Worker(WURL),lines=[];let done=false,t=setTimeout(()=>fin('load'),30000);
+  const fin=why=>{if(done)return;done=true;clearTimeout(t);w.terminate();res({lines,why})};
+  w.onmessage=e=>{const d=e.data;
+    if(d.fail)return fin('load');
+    if(d.ready){clearTimeout(t);t=setTimeout(()=>fin('timeout'),4000);return}
+    if(d.crash){lines.push('@@CRASH '+d.crash);return fin('crash')}
+    const l=d.line;const k=l.indexOf('@@END');
+    if(k>=0){if(k>0)lines.push(l.slice(0,k)+'@@NONL');return fin('end')}
+    lines.push(l);if(/^file\.c:\d+:\d+ /.test(l))fin('error')};
+  w.onerror=e=>{e.preventDefault();lines.push('@@CRASH '+(e.message||'crash'));fin('crash')};
+  w.postMessage({url:PICOC_URL,code});
+})}
+
+/* picoc gaps, patched without changing what the code means:
+   "x[]" inputs become "*x" (the same thing to C), bool -> int, long long -> long */
+function prep(src){return src.split('\n').map(l=>{
+  if(/^\s*#\s*include\s*"/.test(l)||/^\s*#\s*include\s*<stdbool\.h>/.test(l))return '';
+  return l.replace(/(\b[A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*\[\s*\](?=\s*[,)])/g,'$1 *$2')
+          .replace(/\blong\s+long\b/g,'long').replace(/\bbool\b/g,'int').replace(/\btrue\b/g,'1').replace(/\bfalse\b/g,'0');
+}).join('\n')}
+const FMT={int:['%d','(int)'],dbl:['%.6f','(double)'],str:['%s',''],chr:['%c','(char)']};
+function harness(tests){
+  let h='\n#include <stdio.h>\nint main(void) {\n';
+  tests.forEach((t,i)=>{const [f,c]=FMT[t.type||'int'];h+=`    { ${t.code||''} printf("@@T${i} ${f}\\n", ${c}(${t.expr})); }\n`});
+  return h+'    printf("@@END\\n");\n    return 0;\n}\n';
+}
+function same(t,got){
+  if(t.type==='dbl')return Math.abs(parseFloat(got)-parseFloat(t.want))<1e-4;
+  if(t.type==='str'||t.type==='chr')return got===String(t.want);
+  return parseInt(got,10)===parseInt(t.want,10);
+}
+function tip(m){
+  if(/'(\w+)' is undefined/.test(m))return `You used '${RegExp.$1}', but it was never made.\nMake it first (with its kind, like int), or check the spelling and capitals.`;
+  if(/identifier not expected/.test(m))return "C doesn't expect this word here.\nCheck spelling and capitals: C has no 'var', and 'Int' is not 'int'.";
+  if(/';' expected/.test(m))return 'Something is missing here or just before.\nOften a ; at the end of a line, or a } or ).';
+  if(/parse error/.test(m))return "C couldn't read this part.\nLook for an extra or missing symbol: ( ) { } ; or a quote.";
+  if(/identifier expected/.test(m))return 'C wanted a name here. Something is missing or extra.';
+  if(/divide by zero/i.test(m))return 'Your program divided by zero.';
+  return 'C found a problem here.';
 }
 
+let lesson={},db=null,threadId=null,busy=false,pending='';
+function uid(){return Date.now()+'-'+Math.random().toString(36).slice(2,7)}
+
+async function check(mode){
+  if(busy)return;busy=true;$('run').disabled=$('debug').disabled=true;
+  clear();out('$ '+(mode==='run'?'run':'debug')+' '+(lesson.file||'code.c'),'dim');
+  const code=ta.value;
+  if(db){const stamp=uid();remoteVer=stamp;db.doc('pad/code').set({code,from:'pad',stamp,savedAt:new Date().toString()}).then(()=>{synced=code;changed()}).catch(()=>{})}
+  let pass=false;
+  try{pass=await evaluate(code)}catch(e){out('Something went wrong in the pad: '+e.message,'bad')}
+  if(db)db.doc('pad/status').set({pass,mode,step:lesson.step||'',at:new Date().toString()}).catch(()=>{});
+  if(pass&&mode==='run')await handIn();
+  else if(pass)out('\nDebug only: nothing was sent. Tap Run to send it.','dim');
+  busy=false;$('run').disabled=$('debug').disabled=false;
+}
+
+async function evaluate(code){
+  if(lesson.mode==='claude'){out("This lesson can't run in the pad.\nTap Run to send it to Claude, who runs it for you.",'tip');return true}
+  const user=prep(code),nUser=code.split('\n').length;
+  let src;
+  if(lesson.mode==='output'){
+    if(!/\bint\s+main\s*\(/.test(user)){out("I can't find main. Every program needs one.",'bad');return false}
+    src=user.replace(/\bint\s+main\s*\([^)]*\)/,'int user_main(void)')+'\nint main(void) { user_main(); printf("@@END\\n"); return 0; }\n';
+  }else src=user+'\n'+harness(lesson.tests||[]);
+  out('Running…','dim');
+  const r=await runC(src);
+  term.lastChild.remove();
+  if(r.why==='load'){out("Couldn't load the C runner.\nCheck your internet and try again.",'bad');return false}
+  if(r.why==='timeout'){out('Your program ran for too long (over 4 seconds).\nMaybe a loop that never ends?','bad');return false}
+  const crash=r.lines.find(l=>l.startsWith('@@CRASH '));
+  if(crash){const m=crash.slice(8);out('✘ Your program crashed: '+m,'bad');out(tip(m),'tip');return false}
+  const errAt=r.lines.findIndex(l=>/^file\.c:\d+:\d+ /.test(l));
+  if(errAt>=0){
+    const [,ln,col,msg]=r.lines[errAt].match(/^file\.c:(\d+):(\d+) (.*)$/);
+    if(+ln>nUser){out("✘ The tests couldn't use your code.\nDid you change a function's name, or what goes in it?",'bad');out(msg,'dim');return false}
+    if(errAt>=2){out(r.lines[errAt-2],'you');out(r.lines[errAt-1],'bad')}
+    out('✘ Line '+ln+': '+msg,'bad');out(tip(msg),'tip');return false;
+  }
+  if(lesson.mode==='output'){
+    const nonl=r.lines.length&&r.lines[r.lines.length-1].endsWith('@@NONL');
+    const shown=r.lines.map(l=>l.replace('@@NONL','')).join('\n')+(r.lines.length&&!nonl?'\n':'');
+    const want=lesson.expect||'';
+    out('Your program shows:','dim');out(shown.replace(/\n$/,'')||'(nothing)','you');
+    if(shown===want){out('\n✔ Correct!','ok');return true}
+    out('\nIt should show:','dim');out(want.replace(/\n$/,''),'ok');
+    if(shown.replace(/\n$/,'')===want.replace(/\n$/,''))out('\nSo close: your last line needs a \\n at the end.','tip');
+    else if(shown.toLowerCase()===want.toLowerCase())out('\nSo close: check the capital letters.','tip');
+    else out('\n✘ Not the same yet. Compare them line by line.','bad');
+    return false;
+  }
+  const got={},extra=[];
+  r.lines.forEach(l=>{const m=l.match(/@@T(\d+) (.*)$/);if(m)got[m[1]]=m[2];else if(l.trim())extra.push(l.replace('@@NONL',''))});
+  let ok=0;const ts=lesson.tests||[];
+  ts.forEach((t,i)=>{const g=got[i],show=t.label||t.expr;
+    if(g!==undefined&&same(t,g)){ok++;out('✔ '+show+' → '+t.want,'ok')}
+    else out('✘ '+show+' gave '+(g===undefined?'nothing':g)+', should be '+t.want,'bad')});
+  if(extra.length){out('\nYour code also printed:','dim');extra.forEach(l=>out(l,'you'))}
+  if(ts.length&&ok===ts.length){out('\n✔ All '+ts.length+' tests pass!','ok');return true}
+  out('\n'+ok+' of '+ts.length+' tests pass.','tip');return false;
+}
+
+async function handIn(){
+  const text='✔ '+(lesson.title||'Lesson')+(lesson.step?' – '+lesson.step:'')+' passes in the pad. Please check it and give me the next step.';
+  const sent=await sendToClaude(text);
+  if(sent){out('\nSent to Claude ✓  The answer comes in the chat.','ok');return}
+  out('\nI could not reach Claude from here.','tip');
+  const b=document.createElement('button');b.className='run';b.textContent='Send to Claude';
+  b.onclick=async()=>{b.disabled=true;if(await sendToClaude(text)){b.remove();out('Sent to Claude ✓','ok')}else{b.disabled=false;out('Still no luck. Say "check" in the chat instead.','tip')}};
+  term.append(b);
+}
+async function sendToClaude(text){
+  const c=await claude.use('comments');if(!c)return false;
+  try{
+    if(await c.canSendToClaude()!=='available')return false;
+    if(threadId){try{await c.sendToClaude({threadId,text});return true}catch(e){if(!['reply_limit','not_found','invalid'].includes(e&&e.code))return false}}
+    const anchor=await c.anchorFor(term);
+    const r=await c.sendToClaude({anchor,text});
+    threadId=r.threadId;if(db)db.doc('pad/thread').set({threadId}).catch(()=>{});
+    return true;
+  }catch(e){return false}
+}
+
+$('run').addEventListener('click',()=>check('run'));
+$('debug').addEventListener('click',()=>check('debug'));
+
 (async()=>{
-  const db=await claude.use('db');
+  db=await claude.use('db');
   if(!db){note('Offline: your code is kept on this phone.');return}
   const tm=setTimeout(()=>note('Still connecting…'),10000);
   db.doc('pad/lesson').onSnapshot(s=>{
-    clearTimeout(tm);if(!s.exists)return;const d=s.data();
-    $('title').textContent=d.title||'C code pad';
-    $('file').textContent=d.file?('File: '+d.file):'';
-    $('task').textContent=d.task||'';
+    clearTimeout(tm);if(!s.exists)return;lesson=s.data();
+    $('title').textContent=lesson.title||'C code pad';
+    $('file').textContent=lesson.file?('File: '+lesson.file):'';
+    $('task').textContent=lesson.task||'';
   },()=>{});
+  db.doc('pad/thread').onSnapshot(s=>{if(s.exists)threadId=s.data().threadId||null},()=>{});
   db.doc('pad/code').onSnapshot(s=>{
     if(!s.exists)return;const d=s.data();
     if(d.stamp===remoteVer)return;remoteVer=d.stamp;
     if(d.from==='pad'&&d.code===ta.value){synced=ta.value;changed();return}
     if(!dirty()||ta.value===''){remember();ta.value=d.code||'';synced=ta.value;changed();if(d.from==='claude')note('Claude updated the code.')}
-    else note('Claude sent new code. Save or Undo yours first.');
+    else{pending=d.code||'';msg.textContent='Claude sent new code. ';const b=document.createElement('button');b.className='ghost';b.style.height='40px';b.textContent='Load it';b.onclick=()=>{remember();ta.value=pending;synced=pending;changed()};msg.append(b)}
   },()=>{});
-  db.doc('pad/result').onSnapshot(s=>{if(s.exists)showResult(s.data())},()=>{});
-  $('save').addEventListener('click',async()=>{
-    const code=ta.value,stamp=Date.now()+'-'+Math.random().toString(36).slice(2,7);
-    note('Saving…');
-    try{
-      remoteVer=stamp;
-      await db.doc('pad/code').set({code,from:'pad',stamp,savedAt:new Date().toString()});
-      synced=code;changed();note('Saved ✓  Now say "check" in the chat.');
-      showResult({status:'wait',headline:'Saved',explain:'Say "check" in the chat. Results will show here.'});
-    }catch(e){note('Could not save. Try again.')}
-  });
 })();
 }
 </script>

@@ -38,18 +38,45 @@ less Claude usage, so keep things lean.
 An artifact page, "C code pad": slug `3c808449-edb6-4687-992a-518da762e70b`,
 https://claude.ai/artifact/8UKbxbwrUUKhbqropVWtUS . Source:
 `tools/editor/index.html` (republish with publish_files, slug, as index.html).
-It uses three db documents (db_get / db_write with that slug):
-- `pad/lesson` {title, file, task}: lesson title and file name. Keep
-  `task` empty: the owner wants the job as a **comment at the top of the
-  code** instead (a `/* YOUR JOB ... */` block, simple words, lines under
-  about 32 characters so they fit a phone, never the answer).
-- `pad/code` {code, from, stamp}: the editor's text. They tap Save, which
-  writes it with from:"pad". On "check": db_get it, write it into the lesson
-  file, run the tests. To load a new step or file into the pad, write it with
-  from:"claude" and a new stamp (it won't replace unsaved typing).
-- `pad/result` {status: pass|fail|wait, headline, explain, output}: show
-  results there after every check (short, plain words), as well as in chat.
-Each db_write to an existing doc needs ifVersion: read it first.
+Capabilities: db + comments. Keep it dark.
+
+**Run / Debug happen in the pad, without Claude** (saves usage). The pad
+runs C with picoc (a small C interpreter, picoc-js@1.0.12 from jsdelivr) in a
+Web Worker and prints results in its terminal. Debug never contacts Claude.
+Run, when everything passes, sends a comment to Claude ("✔ Lesson NN –
+step X passes in the pad…"), which wakes this chat. Then:
+1. db_get `pad/code`, write it to the lesson file, run the **real** gcc
+   tests (`make -s test`), commit + push.
+2. Answer in chat (short, simple words). Also reply_comment in that thread
+   with one line ("Got it, see the chat").
+3. Load the next step: put the new job comment into `pad/code`
+   (from:"claude", new stamp, keep their code) and set `pad/lesson`.
+If they say "check" instead (pad couldn't reach Claude), do the same.
+
+db documents (db_get / db_write; each write to an existing doc needs
+ifVersion, so read it first):
+- `pad/lesson` {title, file, task:"", mode, step, tests | expect}
+  - mode "tests": function lessons. `tests` = list of
+    {expr, want, type?: int|dbl|str|chr, code?: "setup statements",
+    label?}. The pad appends a hidden main that prints each expr. Use
+    unique variable names in `code` (a1, a2). Only test the CURRENT step.
+  - mode "output": whole programs; `expect` = exact output incl. final \n.
+  - mode "claude": lessons picoc can't run (08 structs: struct `{...}`
+    setup and returning structs; 09 command-line words; 10 struct array
+    setup). Run then sends straight to Claude.
+  - picoc quirks the pad patches: `x[]` inputs become `*x`, `bool` →
+    int, `long long` → long (32-bit!). So keep pad tests within int range
+    (e.g. factorial only up to 12); the real gcc tests cover the rest.
+- `pad/code` {code, from, stamp}: the editor text. The pad writes it
+  (from:"pad") on every Run/Debug.
+- `pad/status` {pass, mode, step, at}: the pad's last run.
+- `pad/thread` {threadId}: the comment thread Run sends to.
+- `pad/result`: no longer shown by the pad. Don't write it.
+The job goes in a `/* YOUR JOB ... */` comment at the top of the code:
+simple words, lines under about 32 characters, never the answer.
+
+**Usage tip to repeat now and then:** start a new chat for each lesson
+and say "where was I?". Long chats cost more per message.
 
 ## The phone workflow (Claude is their hands)
 - They send code in chat. **Put it in the file exactly as sent**, even with
