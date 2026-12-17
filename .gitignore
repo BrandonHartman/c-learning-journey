@@ -1,0 +1,6 @@
+build/
+*.o
+*.dSYM/
+a.out
+core
+vgcore.*

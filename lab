@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# lab -- helper for the systems lab.
+#   ./lab status        pass/fail for every exercise
+#   ./lab test 04       run one exercise's tests (by number)
+#   ./lab check 04      tests + valgrind (what "done" means)
+#   ./lab next          the first exercise that isn't passing yet
+#   ./lab doctor        verify the toolchain
+set -u
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+exercises() { find phase-* -mindepth 1 -maxdepth 1 -type d -name '[0-9G]*' -exec test -f {}/Makefile \; -print | sort; }
+find_ex()   { exercises | grep -E "/$1[-_]" | head -1; }
+
+passes() { make -s -C "$1" test >/dev/null 2>&1; }
+
+case "${1:-help}" in
+  status)
+    for d in $(exercises); do
+      if passes "$d"; then printf '  \033[32m✔\033[0m  %s\n' "$d"
+      else                 printf '  \033[2m·\033[0m  %s\n' "$d"; fi
+    done ;;
+  test|check)
+    [ $# -ge 2 ] || { echo "usage: ./lab $1 <number>"; exit 2; }
+    d="$(find_ex "$2")"; [ -n "$d" ] || { echo "no exercise $2"; exit 1; }
+    echo "== $d"; make -s -C "$d" test || exit 1
+    if [ "$1" = check ] && grep -q TEST_SRC "$d/Makefile"; then
+      echo "== valgrind"; make -s -C "$d" valgrind && echo "  no leaks or memory errors ✔"
+    fi ;;
+  next)
+    for d in $(exercises); do
+      if ! passes "$d"; then echo "Next up: $d"; echo "Read:    $d/README.md"; exit 0; fi
+    done
+    echo "Everything scaffolded passes! Ask Claude to scaffold the next exercise." ;;
+  doctor)
+    for t in gcc clang make gdb valgrind strace clang-format; do
+      if command -v "$t" >/dev/null; then printf '  ✔ %-13s %s\n' "$t" "$("$t" --version 2>/dev/null | head -1 || true)"
+      else printf '  ✘ %-13s missing\n' "$t"; fi
+    done
+    command -v go >/dev/null && printf '  ✔ %-13s %s\n' "go" "$(go version)" ;;
+  *)
+    sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' ;;
+esac
