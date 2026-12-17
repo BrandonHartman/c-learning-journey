@@ -39,11 +39,13 @@ An artifact page, "C code pad": slug `3c808449-edb6-4687-992a-518da762e70b`,
 https://claude.ai/artifact/8UKbxbwrUUKhbqropVWtUS . Source:
 `tools/editor/index.html` (republish with publish_files, slug, as index.html).
 It uses three db documents (db_get / db_write with that slug):
-- `pad/lesson` {title, file, task}: the task shown on top. Write it when a
-  step starts. Simple words; never the answer.
+- `pad/lesson` {title, file, task}: lesson title and file name. Keep
+  `task` empty: the owner wants the job as a **comment at the top of the
+  code** instead (a `/* YOUR JOB ... */` block, simple words, lines under
+  about 32 characters so they fit a phone, never the answer).
 - `pad/code` {code, from, stamp}: the editor's text. They tap Save, which
   writes it with from:"pad". On "check": db_get it, write it into the lesson
-  file, run the tests. To load a new file into the pad, write it with
+  file, run the tests. To load a new step or file into the pad, write it with
   from:"claude" and a new stamp (it won't replace unsaved typing).
 - `pad/result` {status: pass|fail|wait, headline, explain, output}: show
   results there after every check (short, plain words), as well as in chat.
@@ -110,3 +112,6 @@ When they reach one, create `phase-N-*/NN-name/` in the same shape:
   **never in the repo**, then delete it.
 - Go lessons (Phase 6) live in `phase-6-go/<name>/` as Go modules with
   `_test.go` files.
+
+## Code pad look
+The pad is always dark (owner's choice). Keep it dark when editing it.
