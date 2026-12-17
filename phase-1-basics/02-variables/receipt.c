@@ -22,7 +22,7 @@ int main(void) {
     int items = 3;
     double price = 2.50;
     double total = items * price;
-    amount_of_friends = 2;
+    double amount_of_friends = 2;
     
     printf("Items: %d\n", items);
     printf("Price: %.2f\n", price);

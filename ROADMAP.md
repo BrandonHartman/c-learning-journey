@@ -8,7 +8,7 @@ Each lesson teaches one idea you'll reuse forever.
 
 ## Phase 1: C basics
 - [x] 01. Hello, C: compiling, `printf`
-- [ ] 02. Variables and math
+- [x] 02. Variables and math
 - [ ] 03. Functions
 - [ ] 04. Making decisions: `if`, `else`
 - [ ] 05. Loops: `while`, `for`
@@ -58,3 +58,4 @@ Each lesson teaches one idea you'll reuse forever.
 ## What I've learned
 (A line per lesson, added as I finish them.)
 - **01 (2026-12-17):** `printf` shows text, `\n` starts a new line. One stray character (an extra `)`) stops the whole program from building, and the error gives the line number to look at.
+- **02 (2026-12-17):** C has no `var`: every box says its kind, `int` for whole numbers and `double` for numbers with a dot. Each `%` gap needs the right box after it. Let the computer do the math (`*`, `/`) from the boxes. A box must be made (with its kind) before it is used.
