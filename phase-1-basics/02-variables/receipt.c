@@ -21,7 +21,7 @@
 int main(void) {
     int items = 3;
     double price = 2.50;
-    double total = items + price;
+    double total = items * price;
     
     printf("Items: %d\n", items);
     printf("Price: %.2f\n", price);
