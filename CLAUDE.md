@@ -113,5 +113,9 @@ When they reach one, create `phase-N-*/NN-name/` in the same shape:
 - Go lessons (Phase 6) live in `phase-6-go/<name>/` as Go modules with
   `_test.go` files.
 
+## Always give the pad link
+End every reply that sends them back to the pad with the link:
+https://claude.ai/artifact/8UKbxbwrUUKhbqropVWtUS (owner asked).
+
 ## Code pad look
 The pad is always dark (owner's choice). Keep it dark when editing it.
