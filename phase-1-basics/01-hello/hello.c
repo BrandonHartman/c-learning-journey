@@ -20,4 +20,3 @@ int main(void) {
     printf("I am learning systems programming.\n");
     return 0;
 }
-)

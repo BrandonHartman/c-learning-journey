@@ -7,7 +7,7 @@ what it does for you.
 Each lesson teaches one idea you'll reuse forever.
 
 ## Phase 1: C basics
-- [ ] 01. Hello, C: compiling, `printf`
+- [x] 01. Hello, C: compiling, `printf`
 - [ ] 02. Variables and math
 - [ ] 03. Functions
 - [ ] 04. Making decisions: `if`, `else`
@@ -57,3 +57,4 @@ Each lesson teaches one idea you'll reuse forever.
 
 ## What I've learned
 (A line per lesson, added as I finish them.)
+- **01 (2026-12-17):** `printf` shows text, `\n` starts a new line. One stray character (an extra `)`) stops the whole program from building, and the error gives the line number to look at.
