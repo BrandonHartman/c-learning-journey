@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>C code pad</title>
-<meta name="claude:search" content="A dark, phone-friendly code editor for learning C. The current task sits as a comment at the top of the code. You type code in a large clear editor with a row of symbol keys, and tap Save so Claude can run the tests. Test results appear under the editor in green or red. Like a tiny mobile IDE or code playground.">
+<meta name="claude:search" content="A dark, phone-friendly code editor with colored syntax for learning C. The current task sits as a comment at the top of the code. You type code in a large clear editor with a row of symbol keys, and tap Save so Claude can run the tests. Test results appear under the editor in green or red. Like a tiny mobile IDE or code playground.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -28,7 +28,13 @@ h1{font-size:30px;line-height:1.1;margin:4px 0 2px}
 .gut{flex:none;padding:12px 8px 12px 10px;text-align:right;color:var(--soft);font:17px/1.7 var(--mono);user-select:none;border-right:1px solid var(--line)}
 .gut div{white-space:nowrap}
 .mir{position:absolute;visibility:hidden;left:-9999px;top:0;font:17px/1.7 var(--mono);padding:0 12px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
-textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:17px/1.7 var(--mono);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;min-height:44vh;tab-size:4}
+.box{flex:1;position:relative}
+.hl,textarea{font:17px/1.7 var(--mono);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;margin:0}
+.hl{position:absolute;inset:0;pointer-events:none;color:var(--ink);overflow:hidden}
+.c-com{color:#8a98ab}.c-kw{color:#ff7ab2}.c-ty{color:#6cc4ff}.c-str{color:#a6e27a}.c-esc{color:#ff9e64}
+.c-num{color:#f5b35c}.c-pre{color:#c59bff}.c-fn{color:#ffd866}
+textarea::selection{background:rgba(111,157,255,.35)}
+textarea{position:relative;display:block;width:100%;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);border:0;outline:0;resize:none;background:transparent;font:17px/1.7 var(--mono);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;min-height:44vh;tab-size:4}
 .keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;bottom:0;background:var(--bg)}
 .keys button{flex:none;min-width:46px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink);font:600 20px var(--mono)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
@@ -53,7 +59,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
 <div class="ed">
 <div class="gut" id="gut">1</div>
-<textarea id="code" aria-label="Your code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" wrap="soft"></textarea>
+<div class="box"><pre class="hl" id="hl" aria-hidden="true"></pre>
+<textarea id="code" aria-label="Your code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" wrap="soft"></textarea></div>
 <div class="mir" id="mir" aria-hidden="true"></div>
 </div>
 
@@ -78,10 +85,29 @@ $('keys').innerHTML=KEYS.map(k=>`<button type="button" data-k="${k==='"'?'&quot;
 let synced='',remoteVer=null,history=[];
 const store={get(){try{return JSON.parse(localStorage.getItem('cpad')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('cpad',JSON.stringify(v))}catch(e){}}};
 
-const mir=$('mir');
+const mir=$('mir'),hl=$('hl');
+const KW=new Set('if else for while do return break continue switch case default goto sizeof typedef struct union enum static const extern volatile inline register restrict true false NULL'.split(' '));
+const TY=new Set('int char double float void long short unsigned signed bool size_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t uintptr_t FILE'.split(' '));
+const RX=/(\/\*[\s\S]*?(?:\*\/|(?![\s\S]))|\/\/[^\n]*)|(^[ \t]*#[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(\b\d[\w.]*)|([A-Za-z_]\w*)(?=\s*\()|([A-Za-z_]\w*)/gm;
+const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const sp=(c,t)=>'<span class="'+c+'">'+t+'</span>';
+function paint(src){
+  let out='',last=0;
+  for(const m of src.matchAll(RX)){
+    out+=esc(src.slice(last,m.index));last=m.index+m[0].length;
+    const t=m[0];
+    if(m[1])out+=sp('c-com',esc(t));
+    else if(m[2])out+=sp('c-pre',esc(t));
+    else if(m[3])out+=sp('c-str',esc(t).replace(/\\./g,e=>sp('c-esc',e)));
+    else if(m[4])out+=sp('c-num',esc(t));
+    else{const w=m[5]||m[6];out+=KW.has(w)?sp('c-kw',w):TY.has(w)?sp('c-ty',w):m[5]?sp('c-fn',w):w}
+  }
+  return out+esc(src.slice(last))+'\n ';
+}
 function lines(){
   ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';
   mir.style.width=ta.clientWidth+'px';
+  hl.innerHTML=paint(ta.value);
   const ls=ta.value.split('\n');
   mir.replaceChildren(...ls.map(l=>{const d=document.createElement('div');d.textContent=l||' ';return d}));
   const hs=[...mir.children].map(d=>d.offsetHeight);
