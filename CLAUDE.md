@@ -34,6 +34,21 @@ less Claude usage, so keep things lean.
   Phase 2.
 - Keep each step small enough to finish in about 10 minutes on a phone.
 
+## The code pad (where they type code)
+An artifact page, "C code pad": slug `3c808449-edb6-4687-992a-518da762e70b`,
+https://claude.ai/artifact/8UKbxbwrUUKhbqropVWtUS . Source:
+`tools/editor/index.html` (republish with publish_files, slug, as index.html).
+It uses three db documents (db_get / db_write with that slug):
+- `pad/lesson` {title, file, task}: the task shown on top. Write it when a
+  step starts. Simple words; never the answer.
+- `pad/code` {code, from, stamp}: the editor's text. They tap Save, which
+  writes it with from:"pad". On "check": db_get it, write it into the lesson
+  file, run the tests. To load a new file into the pad, write it with
+  from:"claude" and a new stamp (it won't replace unsaved typing).
+- `pad/result` {status: pass|fail|wait, headline, explain, output}: show
+  results there after every check (short, plain words), as well as in chat.
+Each db_write to an existing doc needs ifVersion: read it first.
+
 ## The phone workflow (Claude is their hands)
 - They send code in chat. **Put it in the file exactly as sent**, even with
   mistakes. The compiler and tests are the teachers. Don't silently fix bugs.

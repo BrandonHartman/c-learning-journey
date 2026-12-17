@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C code pad</title>
+<meta name="claude:search" content="A phone-friendly code editor for learning C. You read the current lesson task, type code in a large clear editor with a row of symbol keys, and tap Save so Claude can run the tests. Test results appear under the editor in green or red. Like a tiny mobile IDE or code playground.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eceef2);--soft:light-dark(#5b6170,#a3a9b6);
+--pad:light-dark(#f3f5f9,#1b1e23);--line:light-dark(#d9dde5,#2c3038);
+--acc:light-dark(#1d5bd8,#6f9dff);--accink:light-dark(#fff,#0b1020);
+--ok:light-dark(#0b7a3e,#4fd08a);--okbg:light-dark(#e3f6ea,#10261a);
+--bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#2a1513);
+--mono:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+main{max-width:860px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:30px;line-height:1.1;margin:4px 0 2px}
+.file{color:var(--soft);font-size:16px;margin:0 0 14px}
+.task{background:var(--pad);border-left:6px solid var(--acc);border-radius:10px;padding:12px 14px;margin:0 0 14px;white-space:pre-wrap;font-size:19px;line-height:1.65}
+.ed{display:flex;border:2px solid var(--line);border-radius:12px;background:var(--pad);overflow:hidden}
+.ed:focus-within{border-color:var(--acc)}
+.gut{flex:none;padding:12px 8px 12px 10px;text-align:right;color:var(--soft);font:17px/1.7 var(--mono);user-select:none;overflow:hidden;white-space:pre;border-right:1px solid var(--line)}
+textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--ink);font:17px/1.7 var(--mono);padding:12px;white-space:pre;overflow:auto;min-height:44vh;tab-size:4}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;bottom:0;background:var(--bg)}
+.keys button{flex:none;min-width:46px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink);font:600 20px var(--mono)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
+.save{height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:var(--accink);font:700 19px "Atkinson Hyperlegible",sans-serif}
+.ghost{height:52px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:700 17px "Atkinson Hyperlegible",sans-serif}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.msg{font-size:17px;color:var(--soft)}
+.res{border-radius:12px;padding:12px 14px;margin-top:4px}
+.res.pass{background:var(--okbg);color:var(--ok)}
+.res.fail{background:var(--badbg);color:var(--bad)}
+.res.wait{background:var(--pad);color:var(--soft)}
+.res b{display:block;font-size:22px;margin-bottom:4px}
+.res pre{margin:8px 0 0;white-space:pre-wrap;font:16px/1.6 var(--mono);color:var(--ink)}
+.res p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap}
+</style>
+</head>
+<body>
+<main>
+<h1 id="title">C code pad</h1>
+<p class="file" id="file">Waiting for your lesson…</p>
+<div class="task" id="task">Your task will show here.</div>
+
+<div class="ed">
+<div class="gut" id="gut">1</div>
+<textarea id="code" aria-label="Your code" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" wrap="off"></textarea>
+</div>
+
+<div class="keys" id="keys" aria-label="Symbol keys"></div>
+
+<div class="row">
+<button class="save" id="save">Save</button>
+<button class="ghost" id="undo">Undo</button>
+<span class="msg" id="msg"></span>
+</div>
+
+<div class="res wait" id="res"><b>No results yet</b>Tap Save, then say <strong>check</strong> in the chat.</div>
+</main>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const ta=$('code'),gut=$('gut'),msg=$('msg'),res=$('res');
+const KEYS=['Tab','{','}','(',')',';','"',"'",'=','<','>','+','-','*','/','%','[',']','&','|','!','#','\\','_',',','.'];
+$('keys').innerHTML=KEYS.map(k=>`<button type="button" data-k="${k==='"'?'&quot;':k}">${k==='Tab'?'⇥':k.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')}</button>`).join('');
+
+let synced='',remoteVer=null,history=[];
+const store={get(){try{return JSON.parse(localStorage.getItem('cpad')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('cpad',JSON.stringify(v))}catch(e){}}};
+
+function lines(){const n=ta.value.split('\n').length;let s='';for(let i=1;i<=n;i++)s+=i+'\n';gut.textContent=s;gut.scrollTop=ta.scrollTop}
+function dirty(){return ta.value!==synced}
+function note(t){msg.textContent=t}
+function remember(){history.push(ta.value);if(history.length>100)history.shift()}
+function changed(){lines();store.set({code:ta.value,synced});note(dirty()?'Not saved yet':'')}
+
+function insert(t){
+  remember();
+  const a=ta.selectionStart,b=ta.selectionEnd;
+  ta.setRangeText(t,a,b,'end');changed();
+}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const k=b.dataset.k;insert(k==='Tab'?'    ':k)});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0){const k=b.dataset.k;insert(k==='Tab'?'    ':k)}});
+
+ta.addEventListener('keydown',e=>{
+  if(e.key==='Tab'){e.preventDefault();insert('    ')}
+  else if(e.key==='Enter'){
+    e.preventDefault();
+    const before=ta.value.slice(0,ta.selectionStart);
+    const cur=before.slice(before.lastIndexOf('\n')+1);
+    let ind=(cur.match(/^\s*/)||[''])[0];
+    if(/\{\s*$/.test(cur))ind+='    ';
+    insert('\n'+ind);
+  }
+});
+ta.addEventListener('beforeinput',()=>remember());
+ta.addEventListener('input',changed);
+ta.addEventListener('scroll',()=>{gut.scrollTop=ta.scrollTop});
+$('undo').addEventListener('click',()=>{if(history.length){ta.value=history.pop();changed()}});
+
+const saved=store.get();
+if(saved){ta.value=saved.code||'';synced=saved.synced||''}
+lines();
+
+function showResult(r){
+  if(!r||!r.status){return}
+  res.className='res '+(r.status==='pass'?'pass':r.status==='fail'?'fail':'wait');
+  res.textContent='';
+  const h=document.createElement('b');h.textContent=r.headline||(r.status==='pass'?'All tests pass!':'Not yet');res.append(h);
+  if(r.explain){const p=document.createElement('p');p.textContent=r.explain;res.append(p)}
+  if(r.output){const pre=document.createElement('pre');pre.textContent=r.output;res.append(pre)}
+}
+
+(async()=>{
+  const db=await claude.use('db');
+  if(!db){note('Offline: your code is kept on this phone.');return}
+  const tm=setTimeout(()=>note('Still connecting…'),10000);
+  db.doc('pad/lesson').onSnapshot(s=>{
+    clearTimeout(tm);if(!s.exists)return;const d=s.data();
+    $('title').textContent=d.title||'C code pad';
+    $('file').textContent=d.file?('File: '+d.file):'';
+    $('task').textContent=d.task||'';
+  },()=>{});
+  db.doc('pad/code').onSnapshot(s=>{
+    if(!s.exists)return;const d=s.data();
+    if(d.stamp===remoteVer)return;remoteVer=d.stamp;
+    if(d.from==='pad'&&d.code===ta.value){synced=ta.value;changed();return}
+    if(!dirty()||ta.value===''){remember();ta.value=d.code||'';synced=ta.value;changed();if(d.from==='claude')note('Claude updated the code.')}
+    else note('Claude sent new code. Save or Undo yours first.');
+  },()=>{});
+  db.doc('pad/result').onSnapshot(s=>{if(s.exists)showResult(s.data())},()=>{});
+  $('save').addEventListener('click',async()=>{
+    const code=ta.value,stamp=Date.now()+'-'+Math.random().toString(36).slice(2,7);
+    note('Saving…');
+    try{
+      remoteVer=stamp;
+      await db.doc('pad/code').set({code,from:'pad',stamp,savedAt:new Date().toString()});
+      synced=code;changed();note('Saved ✓  Now say "check" in the chat.');
+      showResult({status:'wait',headline:'Saved',explain:'Say "check" in the chat. Results will show here.'});
+    }catch(e){note('Could not save. Try again.')}
+  });
+})();
+}
+</script>
+</body>
+</html>
