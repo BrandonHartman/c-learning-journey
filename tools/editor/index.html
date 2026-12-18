@@ -63,8 +63,10 @@ header .file{color:var(--soft);font:15px var(--mono);white-space:nowrap;overflow
 .wrap{width:100%;max-width:900px;margin:0 auto;padding:16px 14px 40px}
 
 /* lesson card, like a bot's message */
-.msgrow{display:flex;gap:12px;margin-bottom:16px}
-.ava{flex:none;width:42px;height:42px;border-radius:50%;background:var(--blurple);display:grid;place-items:center;color:#fff;font:700 19px var(--mono)}
+.msgrow{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;margin-bottom:16px}
+.msgrow>div:last-child{display:contents}
+.msgrow .embed{grid-column:1/-1;margin-top:10px}
+.ava{flex:none;width:36px;height:36px;border-radius:50%;background:var(--blurple);display:grid;place-items:center;color:#fff;font:700 19px var(--mono)}
 .who{font-weight:700;color:var(--head)}
 .who small{font-weight:400;color:var(--soft);font-size:13px;margin-left:6px}
 .who .bot{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:var(--blurple);color:#fff;font-size:11px;line-height:17px;vertical-align:2px}
