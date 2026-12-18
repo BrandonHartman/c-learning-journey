@@ -194,6 +194,7 @@ Run: test it, and if it's right, send it to Claude.</span></div>
 </div>
 </div>
 
+<script src="reading.js"></script>
 <script>
 {
 /* ---------- course: written for this pad, following the chapter order of Boot.dev's free C course ---------- */
@@ -2573,6 +2574,7 @@ links:[R('fopen','io/fopen'),R('getc','io/fgetc')]}
 ];
 
 const LIB_={};OLD_.forEach(c=>c.lessons.forEach(L=>LIB_[L.id]=L));NEW_.forEach(L=>LIB_[L.id]=L);
+if(window.READING)for(const k in window.READING)if(LIB_[k]&&!LIB_[k].read)LIB_[k].read=window.READING[k];
 const PLAN=[
 ['1',[['1.1','hello'],['1.2','vars'],['1.2','average'],['1.2','kr-table'],['1.3','sumto'],['1.4','kr-ex1-5'],['1.5','copy'],['1.5','kr-ex1-8'],['1.5','kr-ex1-9'],['1.5','kr-ex1-12'],['1.6','kr-ex1-13'],['1.7','kr-ex1-15'],['1.9','strlen'],['1.9','kr-reverse'],['1.10','extern']]],
 ['2',[['2.2','kr-ex2-1'],['2.5','leap'],['2.7','atoi'],['2.7','shout'],['2.7','kr-htoi'],['2.8','kr-squeeze'],['2.8','kr-any'],['2.9','kr-invert'],['2.10','kr-bitcount'],['2.11','kr-lower']]],

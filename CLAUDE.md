@@ -37,7 +37,9 @@ less Claude usage, so keep things lean.
 ## The code pad (where they type code)
 An artifact page, "C code pad": slug `3c808449-edb6-4687-992a-518da762e70b`,
 https://claude.ai/artifact/8UKbxbwrUUKhbqropVWtUS . Source:
-`tools/editor/index.html` (republish with publish_files, slug, as index.html).
+`tools/editor/index.html` + `tools/editor/reading.js` (republish both with
+publish_files, slug, as index.html and reading.js). reading.js holds the
+read-first text for each sidebar lesson, by lesson id.
 Capabilities: db + comments. Keep it dark.
 
 **Run / Debug happen in the pad, without Claude** (saves usage). The pad
