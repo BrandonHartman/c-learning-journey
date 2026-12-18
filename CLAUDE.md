@@ -60,6 +60,15 @@ ifVersion, so read it first):
     {expr, want, type?: int|dbl|str|chr, code?: "setup statements",
     label?}. The pad appends a hidden main that prints each expr. Use
     unique variable names in `code` (a1, a2). Only test the CURRENT step.
+  - `read` (owner asked): reading shown BEFORE the exercise, once per
+    lesson, with a "Continue to exercise" button. Write it for every
+    new lesson (keep it across that lesson's steps). Plain text: blank
+    line = new block, "## " = heading, 4-space indent = code. Simple
+    words, one idea per line, about 400-600 words. Cover: the problem
+    it solves, the idea with a tiny example (never the step's answer),
+    the common mistake, "What the book says (K&R x.y)" in our own
+    words (don't copy the book), "What the C docs say". Also set
+    `kr` [[sec, title, page]] and `links` [[label, cppreference url]].
   - mode "output": whole programs; `expect` = exact output incl. final \n.
   - mode "claude": lessons picoc can't run (08 structs: struct `{...}`
     setup and returning structs; 09 command-line words; 10 struct array
