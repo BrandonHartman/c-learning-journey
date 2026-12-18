@@ -35,6 +35,14 @@ nav{background:var(--side);display:flex;flex-direction:column;position:sticky;to
 .ch:hover{background:var(--hover);color:var(--ink)}
 .ch[aria-current=true]{background:var(--sel);color:var(--head)}
 .ch b{font-size:20px;font-weight:400;opacity:.7;width:14px;text-align:center}
+.ch b.num{flex:none;width:auto;min-width:34px;font:600 13px var(--mono);opacity:.75;text-align:left}
+.fold{display:flex;align-items:center;gap:6px;width:calc(100% - 8px);min-height:40px;margin:10px 4px 2px;padding:4px;border:0;border-radius:6px;background:none;color:var(--soft);font:700 12.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;text-align:left}
+.fold:hover{color:var(--ink)}
+.fold i{flex:none;font-style:normal;width:12px;transition:transform .15s}
+.fold[aria-expanded=false] i{transform:rotate(-90deg)}
+.fold span{flex:1}
+.fold small{flex:none;font-weight:600;letter-spacing:0;text-transform:none;font-size:12.5px}
+.fold small.all{color:var(--okt)}
 .ch span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ch em{font-style:normal;color:var(--okt);font-size:15px}
 .ch.new span{color:var(--head);font-weight:700}
@@ -2766,10 +2774,10 @@ ta.addEventListener('input',changed);
 $('undo').addEventListener('click',()=>{if(history.length){ta.value=history.pop();changed()}});
 
 /* ---------- sidebar ---------- */
-function chanBtn(id,name,isDone,isNew){
+function chanBtn(id,name,isDone,isNew,num){
   const b=document.createElement('button');b.className='ch'+(isNew?' new':'');b.dataset.id=id;
   b.setAttribute('aria-current',String(id===at));
-  const h=document.createElement('b');h.textContent='#';
+  const h=document.createElement('b');h.textContent=num||'#';if(num)h.className='num';
   const s=document.createElement('span');s.textContent=name;
   b.append(h,s);
   if(isDone){const e=document.createElement('em');e.textContent='✔';e.setAttribute('aria-label','done');b.append(e)}
@@ -2780,13 +2788,29 @@ function drawNav(){
   const cat=t=>{const d=document.createElement('div');d.className='cat';d.textContent=t;box.append(d)};
   cat('Chat with Claude');
   box.append(chanBtn('claude',claudeLesson?slug(claudeLesson.title):'from-claude',false,claudeNew&&at!=='claude'));
-  COURSE.forEach(c=>{cat(c.ch);c.lessons.forEach(L=>box.append(chanBtn(L.id,slug(L.t),done.has(L.id),false)))});
+  const folds=ls.get('cpad-fold',null);
+  const here=COURSE.find(c=>c.lessons.some(L=>L.id===at))||COURSE.find(c=>c.lessons.some(L=>!done.has(L.id)));
+  COURSE.forEach((c,ci)=>{
+    const has=c===here,key=c.book;
+    const open_=folds&&key in folds?folds[key]:has;
+    const nd=c.lessons.filter(L=>done.has(L.id)).length;
+    const f=document.createElement('button');f.type='button';f.className='fold';f.dataset.fold=key;f.setAttribute('aria-expanded',String(open_));
+    const ic=document.createElement('i');ic.textContent='▾';ic.setAttribute('aria-hidden','true');
+    const t=document.createElement('span');t.textContent=c.ch;
+    const cnt=document.createElement('small');cnt.textContent=nd+'/'+c.lessons.length;if(nd===c.lessons.length)cnt.className='all';
+    f.append(ic,t,cnt);box.append(f);
+    if(open_)c.lessons.forEach((L,li)=>box.append(chanBtn(L.id,slug(L.t),done.has(L.id),false,L.sec||('+'+(li+1)))));
+  });
   const n=ALL.filter(L=>done.has(L.id)).length;
   $('bar').style.width=(100*n/ALL.length)+'%';
   $('count').textContent=n+' of '+ALL.length+' lessons done';
 }
 $('refs').replaceChildren(...REFS.map(([t,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;return a}));
-$('chans').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
+$('chans').addEventListener('click',e=>{
+  const f=e.target.closest('.fold');
+  if(f){const st=ls.get('cpad-fold',{})||{};st[f.dataset.fold]=f.getAttribute('aria-expanded')!=='true';ls.set('cpad-fold',st);drawNav();
+    $('chans').querySelector('[data-fold="'+f.dataset.fold+'"]')?.focus();return}
+  const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
 const setDrawer=o=>{$('app').classList.toggle('open',o);$('menu').setAttribute('aria-expanded',String(o))};
 $('menu').addEventListener('click',()=>setDrawer(!$('app').classList.contains('open')));
 $('scrim').addEventListener('click',()=>setDrawer(false));
@@ -3001,6 +3025,11 @@ open(at||'hello');
     if(ls.get('cpad-cseen','')!==sig){ls.set('cpad-cseen',sig);if(at==='claude'||!ls.get('cpad-at',null)){}claudeNew=true;open('claude');return}
     if(at==='claude'){lesson=claudeLesson;show()}
     drawNav();
+  },()=>{});
+  db.doc('pad/progress').onSnapshot(s=>{
+    if(!s.exists)return;const d=s.data()||{};
+    const add=(Array.isArray(d.done)?d.done:[]).filter(id=>BYID[id]&&!done.has(id));
+    if(add.length){add.forEach(id=>done.add(id));ls.set('cpad-done',[...done]);drawNav()}
   },()=>{});
   db.doc('pad/thread').onSnapshot(s=>{if(s.exists)threadId=s.data().threadId||null},()=>{});
   db.doc('pad/code').onSnapshot(s=>{

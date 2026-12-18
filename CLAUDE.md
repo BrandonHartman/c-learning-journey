@@ -81,6 +81,9 @@ ifVersion, so read it first):
 - `pad/code` {code, from, stamp}: the editor text. The pad writes it
   (from:"pad") on every Run/Debug.
 - `pad/status` {pass, mode, step, at}: the pad's last run.
+- `pad/progress` {done:[sidebar lesson ids]}: the pad merges this into
+  its ✔ marks. When a chat lesson is finished, add the matching sidebar
+  lesson ids (read first, then write with ifVersion).
 - `pad/thread` {threadId}: the comment thread Run sends to.
 - `pad/result`: no longer shown by the pad. Don't write it.
 The job goes in a `/* YOUR JOB ... */` comment at the top of the code:
