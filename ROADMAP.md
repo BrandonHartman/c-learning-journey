@@ -7,16 +7,18 @@ what it does for you.
 Each lesson teaches one idea you'll reuse forever.
 
 ## Now
-- **Lesson 03, step 2 (`rectangle_perimeter`).** Step 1 (`square`) done.
-  The job is in the code pad; pad tests are set for step 2.
+- **Lesson 06, step 1 (`sum_all`).** Lessons 03-05 done.
+  The job is in the code pad; pad tests are set for step 1.
+- 04 and 05 were done in the pad. Lesson 05's pad code
+  is saved in `05-loops/pad-work.c`; 04's code wasn't saved.
 - In a new chat: say "where was I?", then work in the pad.
 
 ## Phase 1: C basics
 - [x] 01. Hello, C: compiling, `printf`
 - [x] 02. Variables and math
-- [ ] 03. Functions
-- [ ] 04. Making decisions: `if`, `else`
-- [ ] 05. Loops: `while`, `for`
+- [x] 03. Functions
+- [x] 04. Making decisions: `if`, `else`
+- [x] 05. Loops: `while`, `for`
 - [ ] 06. Arrays
 - [ ] 07. Text: arrays of characters
 - [ ] 08. Structs: your own types
