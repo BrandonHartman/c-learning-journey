@@ -3,65 +3,154 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C code pad</title>
-<meta name="claude:search" content="A dark, phone-friendly code editor with colored syntax for learning C. The current task sits as a comment at the top of the code. You type code with a row of symbol keys, then tap Debug or Run: a small C interpreter runs it in the page and a terminal below shows test results and errors in plain words. Passing code is sent to Claude. Like a tiny mobile IDE or code playground.">
+<title>Code pad</title>
+<meta name="claude:search" content="A dark, chat-app-style code pad for learning C on a phone, with a sidebar of lessons grouped like channels that follows The C Programming Language (K&amp;R) chapter by chapter, from printf to pointers, structures and memory. Each lesson has a task, starter code, tests, a More about this section and links to C reference docs. You type with a row of symbol keys, then tap Debug or Run: a small C interpreter runs it in the page and a terminal shows test results. Like a tiny mobile IDE or coding course.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Atkinson+Hyperlegible+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;
---bg:light-dark(#ffffff,#121417);--ink:light-dark(#16181c,#eceef2);--soft:light-dark(#5b6170,#a3a9b6);
---pad:light-dark(#f3f5f9,#1b1e23);--line:light-dark(#d9dde5,#2c3038);
---acc:light-dark(#1d5bd8,#6f9dff);--accink:light-dark(#fff,#0b1020);
---ok:light-dark(#0b7a3e,#4fd08a);--okbg:light-dark(#e3f6ea,#10261a);
---bad:light-dark(#b3261e,#ff8a80);--badbg:light-dark(#fde8e6,#2a1513);
---mono:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,monospace}
+--bg:#313338;--side:#2b2d31;--deep:#1e1f22;--hover:#35373c;--sel:#404249;--line:#3f4147;
+--ink:#dbdee1;--head:#f2f3f5;--soft:#949ba4;--blurple:#5865f2;--link:#00a8fc;
+--run:#8ccfff;--runink:#04213a;--yellow:#f0b232;--ok:#23a55a;--okt:#57d68d;--bad:#f23f43;--badt:#ff8a8c;
+--mono:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,monospace;--sans:"Atkinson Hyperlegible",system-ui,sans-serif}
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
-main{max-width:860px;margin:0 auto;padding:16px 14px 40px}
-h1{font-size:30px;line-height:1.1;margin:4px 0 2px}
-.file{color:var(--soft);font-size:16px;margin:0 0 14px}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 var(--sans);overflow-x:clip}
+a{color:var(--link)}
+button{font-family:var(--sans);cursor:pointer}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blurple);outline-offset:2px}
+.app{display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
+
+/* sidebar, like a server's channel list */
+nav{background:var(--side);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:hidden}
+.srv{padding:14px 16px;border-bottom:1px solid var(--deep);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+.srv h1{margin:0;font-size:19px;color:var(--head);line-height:1.2}
+.prog{margin-top:8px;height:8px;border-radius:4px;background:var(--deep);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--run);width:0}
+.srv small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.chans{flex:1;overflow-y:auto;padding:6px 8px 16px}
+.cat{margin:16px 8px 4px;font:700 12.5px/1.3 var(--sans);letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
+.ch{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:4px 8px;border:0;border-radius:6px;background:none;color:var(--soft);font-size:16px;text-align:left}
+.ch:hover{background:var(--hover);color:var(--ink)}
+.ch[aria-current=true]{background:var(--sel);color:var(--head)}
+.ch b{font-size:20px;font-weight:400;opacity:.7;width:14px;text-align:center}
+.ch span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch em{font-style:normal;color:var(--okt);font-size:15px}
+.ch.new span{color:var(--head);font-weight:700}
+.refs{margin:0;border-radius:0;border-top:1px solid var(--deep);padding:2px 16px;background:#232428}
+.refs .cat{margin:0;padding:10px 0;min-height:44px;display:flex;align-items:center}
+.refs div{padding:0 0 12px}
+.refs a{display:block;font-size:14.5px;padding:3px 0;text-decoration:none}
+.refs a:hover{text-decoration:underline}
+
+/* main */
+.main{display:flex;flex-direction:column;min-height:100vh}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;height:56px;padding:0 14px;background:var(--bg);border-bottom:1px solid var(--deep);box-shadow:0 1px 0 rgba(0,0,0,.2)}
+header .hash{font-size:26px;color:var(--soft);line-height:1}
+header h2{margin:0;font-size:18px;color:var(--head);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sep{width:1px;height:24px;background:var(--line);flex:none}
+header .file{color:var(--soft);font:15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu{display:none;flex:none;width:44px;height:44px;border:0;border-radius:8px;background:none;color:var(--ink);font-size:24px}
+.wrap{width:100%;max-width:900px;margin:0 auto;padding:16px 14px 40px}
+
+/* lesson card, like a bot's message */
+.msgrow{display:flex;gap:12px;margin-bottom:16px}
+.ava{flex:none;width:42px;height:42px;border-radius:50%;background:var(--blurple);display:grid;place-items:center;color:#fff;font:700 19px var(--mono)}
+.who{font-weight:700;color:var(--head)}
+.who small{font-weight:400;color:var(--soft);font-size:13px;margin-left:6px}
+.who .bot{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:var(--blurple);color:#fff;font-size:11px;line-height:17px;vertical-align:2px}
+.embed{margin-top:6px;background:var(--side);border-left:4px solid var(--blurple);border-radius:6px;padding:12px 16px 14px}
+.embed h3{margin:0 0 6px;color:var(--head);font-size:21px;line-height:1.25}
+.task{white-space:pre-wrap;font-size:17.5px;line-height:1.65}
 .task:empty{display:none}
-.task{background:var(--pad);border-left:6px solid var(--acc);border-radius:10px;padding:12px 14px;margin:0 0 14px;white-space:pre-wrap;font-size:19px;line-height:1.65}
-.ed{display:flex;border:2px solid var(--line);border-radius:12px;background:var(--pad);overflow:hidden}
-.ed:focus-within{border-color:var(--acc)}
-.gut{flex:none;padding:12px 8px 12px 10px;text-align:right;color:var(--soft);font:17px/1.7 var(--mono);user-select:none;border-right:1px solid var(--line)}
+details{margin-top:12px;background:var(--deep);border-radius:6px}
+summary{padding:10px 12px;min-height:44px;font-weight:700;color:var(--head);cursor:pointer}
+details:not(.refs) div{padding:0 12px 12px;white-space:pre-wrap;line-height:1.65}
+.learn{margin-top:12px}
+.learn h4{margin:0 0 6px;font-size:16px;color:var(--head)}
+.learn ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.learn a{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:6px;background:var(--deep);text-decoration:none;font-size:15px;overflow-wrap:anywhere}
+.learn a:hover{text-decoration:underline}
+.book{margin-top:10px;padding:10px 12px;border-radius:6px;background:var(--deep);border-left:3px solid var(--yellow)}
+.book h5{margin:0 0 4px;font-size:15px;color:var(--head)}
+.book small{font-weight:400;color:var(--soft)}
+.book ul{display:block}
+.book li{font-size:15.5px;padding:2px 0}
+.book li b{color:var(--yellow);font:600 14.5px var(--mono);margin-right:6px}
+.learn a::after{content:"↗";margin-left:6px;color:var(--soft)}
+
+/* editor */
+.ed{display:flex;border:1px solid var(--deep);border-radius:8px;background:var(--deep);overflow:hidden}
+.ed:focus-within{border-color:var(--blurple)}
+.gut{flex:none;padding:12px 8px 12px 10px;text-align:right;color:#6d727b;font:17px/1.7 var(--mono);user-select:none;border-right:1px solid var(--line);background:#1a1b1e}
 .gut div{white-space:nowrap}
 .mir{position:absolute;visibility:hidden;left:-9999px;top:0;font:17px/1.7 var(--mono);padding:0 12px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 .box{flex:1;position:relative}
 .hl,textarea{font:17px/1.7 var(--mono);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4;margin:0}
 .hl{position:absolute;inset:0;pointer-events:none;color:var(--ink);overflow:hidden}
-.c-com{color:#8a98ab}.c-kw{color:#ff7ab2}.c-ty{color:#6cc4ff}.c-str{color:#a6e27a}.c-esc{color:#ff9e64}
+.c-com{color:#80848e}.c-kw{color:#ff7ab2}.c-ty{color:#8ccfff}.c-str{color:#a6e27a}.c-esc{color:#ff9e64}
 .c-num{color:#f5b35c}.c-pre{color:#c59bff}.c-fn{color:#ffd866}
-textarea::selection{background:rgba(111,157,255,.35)}
-textarea{position:relative;display:block;width:100%;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);border:0;outline:0;resize:none;background:transparent;font:17px/1.7 var(--mono);padding:12px;white-space:pre-wrap;overflow-wrap:anywhere;overflow:hidden;min-height:44vh;tab-size:4}
-.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;bottom:0;background:var(--bg)}
-.keys button{flex:none;min-width:46px;height:46px;border:1px solid var(--line);border-radius:10px;background:var(--pad);color:var(--ink);font:600 20px var(--mono)}
+textarea::selection{background:rgba(88,101,242,.45)}
+textarea{position:relative;display:block;width:100%;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--head);border:0;outline:0;resize:none;background:transparent;overflow:hidden;min-height:40vh}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;bottom:0;background:var(--bg);z-index:3}
+.keys button{flex:none;min-width:46px;height:46px;border:0;border-radius:8px;background:var(--side);color:var(--ink);font:600 20px var(--mono)}
+.keys button:active{background:var(--sel)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
-.save{height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--acc);color:var(--accink);font:700 19px "Atkinson Hyperlegible",sans-serif}
-.ghost{height:52px;padding:0 16px;border:2px solid var(--line);border-radius:12px;background:transparent;color:var(--ink);font:700 17px "Atkinson Hyperlegible",sans-serif}
-button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.msg{font-size:17px;color:var(--soft)}
-.run{height:52px;padding:0 24px;border:0;border-radius:12px;background:#4fd08a;color:#06140c;font:700 19px "Atkinson Hyperlegible",sans-serif}
-.dbg{height:52px;padding:0 18px;border:2px solid #ffd866;border-radius:12px;background:transparent;color:#ffd866;font:700 18px "Atkinson Hyperlegible",sans-serif}
+.run{height:50px;padding:0 24px;border:0;border-radius:8px;background:#64b2ec;color:var(--runink);font:700 19px var(--sans)}
+.run:hover{background:#7cc0f2}
+.dbg{height:50px;padding:0 18px;border:2px solid #a5adff;border-radius:8px;background:rgba(165,173,255,.12);color:#c3c8ff;font:700 18px var(--sans)}
+.dbg:hover{background:rgba(165,173,255,.22)}
+.ghost{height:50px;padding:0 16px;border:0;border-radius:8px;background:#4e5058;color:var(--head);font:700 16px var(--sans)}
+.ghost:hover{background:#6d6f78}
+.next{height:50px;padding:0 18px;border:0;border-radius:8px;background:var(--blurple);color:#fff;font:700 17px var(--sans)}
+.next:hover{background:#4752c4}
 .run:disabled,.dbg:disabled{opacity:.5}
-.term{background:#090b0e;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font:16px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:140px;color:#d6dbe4}
-.term .ok{color:#4fd08a}.term .bad{color:#ff8a80}.term .tip{color:#ffd866}.term .dim{color:#8a98ab}.term .you{color:#6cc4ff}
-.term button{margin-top:10px}
-.res{border-radius:12px;padding:12px 14px;margin-top:4px}
-.res.pass{background:var(--okbg);color:var(--ok)}
-.res.fail{background:var(--badbg);color:var(--bad)}
-.res.wait{background:var(--pad);color:var(--soft)}
-.res b{display:block;font-size:22px;margin-bottom:4px}
-.res pre{margin:8px 0 0;white-space:pre-wrap;font:16px/1.6 var(--mono);color:var(--ink)}
-.res p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap}
+.msg{font-size:16px;color:var(--soft)}
+.term{background:var(--deep);border-radius:8px;padding:12px 14px;font:16px/1.6 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;min-height:140px;color:var(--ink)}
+.term .ok{color:var(--okt)}.term .bad{color:var(--badt)}.term .tip{color:var(--yellow)}.term .dim{color:var(--soft)}.term .you{color:var(--run)}
+.term button{margin:10px 10px 0 0}
+.scrim{display:none}
+
+@media(max-width:899px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  nav{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);transition:transform .2s}
+  .open nav{transform:none;box-shadow:0 0 40px rgba(0,0,0,.5)}
+  .open .scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:15}
+  .menu{display:block}
+  .ava{display:none}
+}
+@media(prefers-reduced-motion:reduce){nav{transition:none}}
 </style>
 </head>
 <body>
-<main>
-<h1 id="title">C code pad</h1>
-<p class="file" id="file">Waiting for your lesson…</p>
-<div class="task" id="task"></div>
+<div class="app" id="app">
+<nav id="nav" aria-label="Lessons">
+  <div class="srv"><h1>Code pad</h1><div class="prog"><i id="bar"></i></div><small id="count">0 lessons done</small></div>
+  <div class="chans" id="chans"></div>
+  <details class="refs"><summary class="cat">Official C docs</summary><div id="refs"></div></details>
+</nav>
+<div class="scrim" id="scrim"></div>
+
+<div class="main">
+<header>
+  <button class="menu" id="menu" aria-label="Show lessons" aria-expanded="false">☰</button>
+  <span class="hash">#</span><h2 id="chan">from-claude</h2><span class="sep"></span><span class="file" id="file">code.c</span>
+</header>
+
+<div class="wrap">
+<div class="msgrow">
+  <div class="ava" aria-hidden="true">C</div>
+  <div style="flex:1">
+    <div class="who" id="who">C Tutor<span class="bot">BOT</span><small id="where">Waiting for your lesson…</small></div>
+    <section class="embed">
+      <h3 id="title">Code pad</h3>
+      <div class="task" id="task"></div>
+      <details id="moreBox" hidden><summary>More about this</summary><div id="more"></div></details>
+      <div class="learn" id="learn"><h4>Want to learn more, Brandon?</h4><ul id="links"></ul><div class="book" id="book" hidden><h5>In your K&amp;R book <small>(The C Programming Language, 2nd ed.)</small></h5><ul id="krl"></ul></div></div>
+    </section>
+  </div>
+</div>
 
 <div class="ed">
 <div class="gut" id="gut">1</div>
@@ -76,24 +165,2504 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <button class="run" id="run">▶ Run</button>
 <button class="dbg" id="debug">Debug</button>
 <button class="ghost" id="undo">Undo</button>
+<button class="ghost" id="reset" hidden>Start over</button>
+<button class="next" id="nextBtn" hidden>Next lesson →</button>
 <span class="msg" id="msg"></span>
 </div>
 
 <div class="term" id="term" aria-live="polite"><span class="dim">$ Ready.
 Debug: test your code and see every error.
 Run: test it, and if it's right, send it to Claude.</span></div>
-</main>
+</div>
+</div>
+</div>
 
 <script>
 {
+/* ---------- course: written for this pad, following the chapter order of Boot.dev's free C course ---------- */
+const BOOT='https://www.boot.dev/courses/learn-memory-management-c';
+const R=(name,path)=>['cppreference: '+name,'https://en.cppreference.com/w/c/'+path];
+const BD=['Boot.dev: Learn Memory Management in C',BOOT];
+const OLD_=[
+{ch:'C basics',lessons:[
+{id:'hello',t:'hello, world',f:'hello.c',mode:'output',expect:'hello, world\n',
+task:String.raw`The book starts with the most famous program there is.
+
+Every C program starts in main.
+printf shows text on the screen.
+\n means "go to a new line".
+
+Your job: make the program show
+    hello, world
+and then a new line. (All small letters, with the comma.)`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    // show hello, world here
+
+    return 0;
+}
+`,
+more:String.raw`#include <stdio.h> brings in the "standard input/output" tools, like printf.
+Without it, C does not know what printf is.
+
+The book writes main() with nothing in front. Modern C wants int main,
+and a return 0; at the end to say "all went well".
+This pad accepts the book's style too.
+
+Exercise 1-1: leave parts out on purpose and read the error messages.
+Learning what errors mean is half of programming.`,
+links:[R('printf','io/fprintf'),R('the main function','language/main_function'),BD]},
+
+{id:'vars',kr:[["1.2", "Variables and Arithmetic Expressions", 11], ["7.2", "Formatted Output - printf", 137]],t:'Variables and printf',f:'vars.c',mode:'output',expect:'I am 30 years old.\nPi is about 3.14\n',
+task:String.raw`A variable is a named box for a value.
+In C you say what kind of box it is first:
+
+    int age = 30;        // whole number
+    double pi = 3.14159; // number with a dot
+
+printf fills in holes in the text:
+    %d   puts an int there
+    %.2f puts a double there, with 2 digits after the dot
+
+    printf("Age: %d\n", age);
+
+Your job: make these two variables and show exactly:
+    I am 30 years old.
+    Pi is about 3.14`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    // make age and pi here
+
+    // show the two lines here
+
+    return 0;
+}
+`,
+more:String.raw`C is "statically typed": a box's kind never changes.
+An int box can't later hold text.
+
+Common kinds:
+    int     whole numbers, like -3, 0, 42
+    double  numbers with a dot, like 3.14
+    char    one letter, like 'A' (single quotes)
+    float   like double, but less exact
+
+Each % hole in printf must match its value's kind.
+%d with a double shows nonsense. C won't always warn you.`,
+links:[R('printf format codes','io/fprintf'),R('number types','language/arithmetic_types'),BD]},
+
+{id:'average',kr:[["2.7", "Type Conversions", 41]],t:'Math and types',f:'average.c',mode:'tests',
+tests:[{expr:'average(3, 4)',type:'dbl',want:'3.5'},{expr:'average(10, 20)',type:'dbl',want:'15'},{expr:'average(-1, 2)',type:'dbl',want:'0.5'}],
+task:String.raw`A trap in C: int divided by int gives an int.
+The part after the dot is thrown away.
+
+    7 / 2     is 3
+    7 / 2.0   is 3.5
+
+Your job: finish average.
+It takes two ints and gives back their average,
+with the part after the dot kept.
+average(3, 4) should be 3.5, not 3.`,
+start:String.raw`double average(int a, int b) {
+    // your code here
+}
+`,
+more:String.raw`If even one side of / is a double, C does the math with doubles.
+So (a + b) / 2.0 works.
+
+You can also "cast": (double)(a + b) / 2.
+A cast says "treat this value as this kind".
+
+% gives the remainder: 7 % 2 is 1. It only works on ints.`,
+links:[R('math operators','language/operator_arithmetic'),R('casts','language/cast'),BD]},
+
+{id:'grade',kr:[["3.3", "Else-If", 53]],t:'Making choices',f:'grade.c',mode:'tests',
+tests:[{expr:'grade(95)',type:'str',want:'A'},{expr:'grade(90)',type:'str',want:'A'},{expr:'grade(85)',type:'str',want:'B'},{expr:'grade(80)',type:'str',want:'B'},{expr:'grade(42)',type:'str',want:'C'}],
+task:String.raw`if, else if and else pick one path:
+
+    if (x > 10) {
+        ...
+    } else if (x > 5) {
+        ...
+    } else {
+        ...
+    }
+
+C checks from the top and runs the first one that is true.
+
+Your job: finish grade.
+    90 or more  gives "A"
+    80 or more  gives "B"
+    anything else gives "C"`,
+start:String.raw`const char *grade(int score) {
+    // your code here
+}
+`,
+more:String.raw`const char * is how C writes "some text you won't change".
+Text in double quotes, like "A", is a string. 'A' in single quotes is one char.
+
+In C, true is any number that isn't 0, and false is 0.
+So if (5) runs, and if (0) does not.
+
+Compare with  >  <  >=  <=  ==  !=
+Join tests with && (and), || (or), ! (not).`,
+links:[R('if statement','language/if'),R('comparison operators','language/operator_comparison'),BD]},
+
+{id:'sumto',kr:[["1.3", "The for statement", 16], ["3.5", "Loops - While and For", 56]],t:'Loops',f:'sum.c',mode:'tests',
+tests:[{expr:'sum_to(1)',want:'1'},{expr:'sum_to(4)',want:'10'},{expr:'sum_to(10)',want:'55'},{expr:'sum_to(0)',want:'0'}],
+task:String.raw`A for loop repeats code:
+
+    for (int i = 1; i <= 5; i++) {
+        // runs with i = 1, 2, 3, 4, 5
+    }
+
+The three parts: start; keep going while; after each round.
+i++ means "add 1 to i".
+
+Your job: finish sum_to.
+It adds up every number from 1 to n.
+sum_to(4) is 1 + 2 + 3 + 4 = 10.`,
+start:String.raw`int sum_to(int n) {
+    int total = 0;
+    // your loop here
+    return total;
+}
+`,
+more:String.raw`total += i is short for total = total + i.
+
+A while loop repeats while something is true:
+    while (n > 0) { ... }
+
+break leaves a loop early. continue skips to the next round.
+
+A loop that never ends freezes your program. In this pad,
+anything over 4 seconds is stopped for you.`,
+links:[R('for loop','language/for'),R('while loop','language/while'),BD]},
+
+{id:'digits',kr:[["1.7", "Functions", 25], ["3.6", "Loops - Do-While", 58]],t:'Functions and while',f:'digits.c',mode:'tests',
+tests:[{expr:'count_digits(7)',want:'1'},{expr:'count_digits(42)',want:'2'},{expr:'count_digits(12345)',want:'5'},{expr:'count_digits(0)',want:'1'}],
+task:String.raw`Functions are named pieces of code you can reuse.
+You've been writing them already!
+
+    int twice(int x) {
+        return x * 2;
+    }
+
+Your job: finish count_digits.
+It tells how many digits a number has.
+    count_digits(42) is 2
+    count_digits(0) is 1
+
+Hint: dividing an int by 10 drops its last digit.
+Keep doing that in a while loop, and count.`,
+start:String.raw`int count_digits(int n) {
+    // your code here
+}
+`,
+more:String.raw`A do-while loop always runs at least once, then checks:
+    do {
+        ...
+    } while (n > 0);
+That is handy here, since 0 still has one digit.
+
+The line before the { is the function's "signature":
+what it gives back, its name, and what goes in.
+C reads top to bottom, so a function must be known before it is used.`,
+links:[R('function definitions','language/function_definition'),R('do-while loop','language/do'),BD]}
+]},
+
+{ch:'Structs',lessons:[
+{id:'coord',kr:[["6.1", "Basics of Structures", 114]],t:'Your first struct',f:'coord.c',mode:'tests',
+tests:[{code:'struct Coord c = new_coord(3, 4);',expr:'c.x',label:'new_coord(3, 4).x',want:'3'},{code:'struct Coord c = new_coord(3, 4);',expr:'c.y',label:'new_coord(3, 4).y',want:'4'},{code:'struct Coord c = new_coord(-2, 9);',expr:'c.x + c.y',label:'new_coord(-2, 9): x + y',want:'7'}],
+task:String.raw`A struct groups values into one thing:
+
+    struct Coord {
+        int x;
+        int y;
+    };
+
+Make one, and reach inside with a dot:
+
+    struct Coord c;
+    c.x = 5;
+
+Your job: finish new_coord.
+It makes a struct Coord with the x and y it is given,
+and returns it.`,
+start:String.raw`struct Coord {
+    int x;
+    int y;
+};
+
+struct Coord new_coord(int x, int y) {
+    // your code here
+}
+`,
+more:String.raw`Structs are how C builds bigger things out of small ones.
+There are no classes in C: a struct holds data, and functions work on it.
+
+When you return a struct, or pass one in, C copies the whole thing.
+For small structs that's fine. For big ones, we'll use pointers soon.
+
+Real C can also write  struct Coord c = {3, 4};
+(This pad's runner can't do that one, so set the fields one by one.)`,
+links:[R('struct','language/struct'),R('member access (. and ->)','language/operator_member_access'),BD]},
+
+{id:'typedef',kr:[["6.7", "Typedef", 129], ["6.2", "Structures and Functions", 116]],t:'typedef',f:'scale.c',mode:'tests',
+tests:[{code:'Coord c; c.x = 2; c.y = 3; Coord d = scale(c, 10);',expr:'d.x',label:'scale({2, 3}, 10).x',want:'20'},{code:'Coord c; c.x = 2; c.y = 3; Coord d = scale(c, 10);',expr:'d.y',label:'scale({2, 3}, 10).y',want:'30'},{code:'Coord c; c.x = 2; c.y = 3; Coord d = scale(c, 10);',expr:'c.x',label:'the first coord is not changed: c.x',want:'2'}],
+task:String.raw`Writing "struct Coord" every time gets long.
+typedef gives a kind a shorter name:
+
+    typedef struct {
+        int x;
+        int y;
+    } Coord;
+
+Now you can just write Coord.
+
+Your job: finish scale.
+It returns a new Coord with x and y both times factor.
+The Coord you were given should not change.`,
+start:String.raw`typedef struct {
+    int x;
+    int y;
+} Coord;
+
+Coord scale(Coord c, int factor) {
+    // your code here
+}
+`,
+more:String.raw`Because a struct is copied when you pass it in,
+changing c inside scale does not change the caller's Coord.
+That's why the third test passes "for free".
+
+sizeof(Coord) tells how many bytes it takes. Two ints are usually 8 bytes.
+C may add padding (empty bytes) between fields so each one
+lines up nicely in memory. Putting big fields first can save space.`,
+links:[R('typedef','language/typedef'),R('sizeof','language/sizeof'),BD]}
+]},
+
+{ch:'Pointers',lessons:[
+{id:'addten',kr:[["5.1", "Pointers and Addresses", 83]],t:'Addresses and pointers',f:'addten.c',mode:'tests',
+tests:[{code:'int x = 5; add_ten(&x);',expr:'x',label:'x = 5, add_ten(&x), x is',want:'15'},{code:'int x = -10; add_ten(&x);',expr:'x',label:'x = -10, add_ten(&x), x is',want:'0'},{code:'int x = 1; add_ten(&x); add_ten(&x);',expr:'x',label:'twice from 1',want:'21'}],
+task:String.raw`Every variable lives at an address in memory.
+A pointer is a variable that holds an address.
+
+    int x = 5;
+    int *p = &x;   // & means "address of"
+    *p = 8;        // * means "the box at this address"
+    // now x is 8
+
+Your job: finish add_ten.
+It gets the address of an int, and adds 10 to the int there.`,
+start:String.raw`void add_ten(int *n) {
+    // your code here
+}
+`,
+more:String.raw`Without a pointer, a function gets a copy, and can't change your variable.
+With a pointer, it can reach back and change the real thing.
+
+The * means two things:
+    int *p      in a declaration: "p is a pointer to an int"
+    *p          in code: "the int that p points at"
+
+NULL is a pointer to nothing. Using *p when p is NULL crashes the program.`,
+links:[R('pointers','language/pointer'),R('& and * operators','language/operator_member_access'),BD]},
+
+{id:'swap',kr:[["5.2", "Pointers and Function Arguments", 84]],t:'Swap',f:'swap.c',mode:'tests',
+tests:[{code:'int a = 1, b = 2; swap(&a, &b);',expr:'a',label:'a after swap',want:'2'},{code:'int a = 1, b = 2; swap(&a, &b);',expr:'b',label:'b after swap',want:'1'},{code:'int a = 7, b = 7; swap(&a, &b);',expr:'a * 10 + b',label:'7 and 7',want:'77'}],
+task:String.raw`A classic: swap two ints.
+
+    int a = 1, b = 2;
+    swap(&a, &b);
+    // now a is 2 and b is 1
+
+Your job: finish swap.
+Hint: you need a third box to hold one value for a moment.`,
+start:String.raw`void swap(int *a, int *b) {
+    // your code here
+}
+`,
+more:String.raw`This only works because swap gets addresses.
+A swap(int a, int b) would swap its own copies, and nothing outside changes.
+
+That's the big idea of pointers: they let functions change
+things that live somewhere else.`,
+links:[R('pointers','language/pointer'),BD]},
+
+{id:'arrow',kr:[["6.4", "Pointers to Structures", 122]],t:'Pointers to structs',f:'move.c',mode:'tests',
+tests:[{code:'Coord c; c.x = 1; c.y = 1; move_by(&c, 2, 3);',expr:'c.x',label:'c.x after move_by(&c, 2, 3)',want:'3'},{code:'Coord c; c.x = 1; c.y = 1; move_by(&c, 2, 3);',expr:'c.y',label:'c.y after move_by(&c, 2, 3)',want:'4'},{code:'Coord c; c.x = 0; c.y = 0; move_by(&c, -5, 0);',expr:'c.x',label:'move left by 5',want:'-5'}],
+task:String.raw`With a pointer to a struct, use -> to reach a field:
+
+    Coord *p = &c;
+    p->x = 10;     // same as (*p).x = 10
+
+Your job: finish move_by.
+It moves the Coord by dx and dy, changing it in place.`,
+start:String.raw`typedef struct {
+    int x;
+    int y;
+} Coord;
+
+void move_by(Coord *c, int dx, int dy) {
+    // your code here
+}
+`,
+more:String.raw`Passing a pointer to a big struct is fast: only the address (8 bytes)
+is copied, not the whole struct.
+
+If a function should NOT change the struct, real C code writes
+const Coord *c. Then the compiler stops you from changing it by mistake.`,
+links:[R('member access (->)','language/operator_member_access'),R('const','language/const'),BD]},
+
+{id:'arrays',kr:[["5.3", "Pointers and Arrays", 87], ["5.4", "Address Arithmetic", 90]],t:'Arrays',f:'arrays.c',mode:'tests',
+tests:[{code:'int a[] = {1, 2, 3, 4};',expr:'sum_array(a, 4)',label:'sum_array({1, 2, 3, 4}, 4)',want:'10'},{code:'int a[] = {5};',expr:'sum_array(a, 1)',label:'sum_array({5}, 1)',want:'5'},{code:'int a[] = {10, -3, 8};',expr:'sum_array(a, 2)',label:'sum_array({10, -3, 8}, 2)',want:'7'}],
+task:String.raw`An array is a row of boxes of the same kind, side by side:
+
+    int nums[] = {4, 8, 15};
+    nums[0]   // 4, the first one
+    nums[2]   // 15
+
+When you pass an array to a function, C passes a pointer
+to its first box. The function can't tell how long it is,
+so you pass the length too.
+
+Your job: finish sum_array.
+Add up the first len numbers.`,
+start:String.raw`int sum_array(int *nums, int len) {
+    // your code here
+}
+`,
+more:String.raw`nums[i] and *(nums + i) mean the same thing.
+Adding to a pointer moves it by whole boxes, not bytes:
+for an int pointer, + 1 moves 4 bytes.
+
+C never checks if i is inside the array.
+nums[100] on a 3-box array reads whatever happens to be there.
+This is one of the most common bugs in C.`,
+links:[R('arrays','language/array'),R('pointer arithmetic','language/operator_arithmetic'),BD]},
+
+{id:'strlen',kr:[["1.9", "Character Arrays", 29], ["5.5", "Character Pointers and Functions", 93]],t:'Strings are char arrays',f:'strlen.c',mode:'tests',
+tests:[{expr:'my_strlen("hello")',want:'5'},{expr:'my_strlen("")',want:'0'},{expr:'my_strlen("C is fun")',want:'8'}],
+task:String.raw`A string in C is just an array of chars,
+with a special char '\0' at the end to mark where it stops.
+
+    "hi" is really  'h' 'i' '\0'
+
+Your job: write your own strlen.
+Count the chars before the '\0'.`,
+start:String.raw`int my_strlen(const char *s) {
+    // your code here
+}
+`,
+more:String.raw`'\0' is the number 0. So a loop can be:
+    while (s[n] != '\0') n++;
+or even
+    while (s[n]) n++;
+
+The real strlen lives in <string.h>, along with strcpy, strcmp and strcat.
+If a string is missing its '\0', these functions keep reading memory
+past the end. That's a classic security bug.`,
+links:[R('null-terminated strings','string/byte'),R('strlen','string/byte/strlen'),BD]},
+
+{id:'shout',kr:[["2.7", "Type Conversions", 41], ["B.2", "Character Class Tests: <ctype.h>", 226]],t:'Changing a string',f:'shout.c',mode:'tests',
+tests:[{code:'char w[] = "hey";  shout(w);',expr:'w',type:'str',label:'shout("hey")',want:'HEY'},{code:'char w[] = "Hi 2u!"; shout(w);',expr:'w',type:'str',label:'shout("Hi 2u!")',want:'HI 2U!'},{code:'char w[] = ""; shout(w);',expr:'w',type:'str',label:'shout("")',want:''}],
+task:String.raw`chars are small numbers. 'a' is 97, 'b' is 98, ...
+'A' is 65, 'B' is 66, ...
+So a lowercase letter minus 32 is the same letter in capitals.
+
+Your job: finish shout.
+Change every lowercase letter in s to a capital, in place.
+Leave everything else alone.
+
+Hint: a char c is lowercase if  c >= 'a' && c <= 'z'.`,
+start:String.raw`void shout(char *s) {
+    // your code here
+}
+`,
+more:String.raw`char w[] = "hey"; makes an array you can change.
+char *w = "hey"; points at text the program must not change:
+writing to it can crash.
+
+<ctype.h> has toupper, tolower, isalpha, isdigit and friends,
+so real code rarely does the -32 trick by hand.`,
+links:[R('toupper','string/byte/toupper'),R('string literals','language/string_literal'),BD]}
+]},
+
+{ch:'Enums',lessons:[
+{id:'lightname',kr:[["3.4", "Switch", 54], ["2.3", "Constants (enumerations)", 36]],t:'Enums and switch',f:'light.c',mode:'tests',
+tests:[{expr:'light_name(RED)',type:'str',want:'red'},{expr:'light_name(YELLOW)',type:'str',want:'yellow'},{expr:'light_name(GREEN)',type:'str',want:'green'}],
+task:String.raw`An enum gives names to a set of choices:
+
+    typedef enum {
+        RED,     // 0
+        YELLOW,  // 1
+        GREEN    // 2
+    } Light;
+
+switch picks code by value:
+
+    switch (l) {
+        case RED:
+            return "stop";
+        default:
+            return "?";
+    }
+
+Your job: finish light_name, so it returns
+"red", "yellow" or "green".`,
+start:String.raw`typedef enum {
+    RED,
+    YELLOW,
+    GREEN
+} Light;
+
+const char *light_name(Light l) {
+    // your code here
+}
+`,
+more:String.raw`Under the hood an enum is just an int. RED is 0, YELLOW is 1...
+You can pick the numbers:  enum { OK = 200, NOT_FOUND = 404 };
+
+In a switch, each case falls through to the next unless you
+return or break. Forgetting break is a famous C bug.`,
+links:[R('enum','language/enum'),R('switch','language/switch'),BD]},
+
+{id:'nextlight',kr:[["2.3", "Constants (enumerations)", 36], ["A.8.4", "Enumerations", 191]],t:'Enums as numbers',f:'next.c',mode:'tests',
+tests:[{expr:'next_light(RED)',label:'next_light(RED) is GREEN (2)',want:'2'},{expr:'next_light(GREEN)',label:'next_light(GREEN) is YELLOW (1)',want:'1'},{expr:'next_light(YELLOW)',label:'next_light(YELLOW) is RED (0)',want:'0'}],
+task:String.raw`A traffic light goes:
+    RED, then GREEN, then YELLOW, then RED again.
+
+Your job: finish next_light.
+Give back the light that comes after l.`,
+start:String.raw`typedef enum {
+    RED,
+    YELLOW,
+    GREEN
+} Light;
+
+Light next_light(Light l) {
+    // your code here
+}
+`,
+more:String.raw`The tests show numbers, because printf only sees an int.
+That's a downside of enums: they print as numbers,
+so code often has a name function like last lesson's.
+
+Many compilers warn if a switch on an enum forgets a case.
+That's a good reason to use switch instead of a chain of ifs.`,
+links:[R('enum','language/enum'),BD]}
+]},
+
+{ch:'Unions',lessons:[
+{id:'number',kr:[["6.8", "Unions", 131]],t:'Tagged unions',f:'number.c',mode:'tests',
+tests:[{code:'Number n; n.kind = INT; n.as.i = 3;',expr:'as_double(n)',type:'dbl',label:'INT 3',want:'3'},{code:'Number n; n.kind = FLOAT; n.as.f = 2.5;',expr:'as_double(n)',type:'dbl',label:'FLOAT 2.5',want:'2.5'},{code:'Number n; n.kind = INT; n.as.i = -8;',expr:'as_double(n)',type:'dbl',label:'INT -8',want:'-8'}],
+task:String.raw`A union is like a struct, but all its fields share
+the same memory. It holds ONE of them at a time.
+
+    union { int i; float f; } as;
+
+To know which one is inside, keep a "tag" next to it:
+
+    typedef struct {
+        Kind kind;              // INT or FLOAT
+        union { int i; float f; } as;
+    } Number;
+
+Your job: finish as_double.
+Look at the kind, then read the right field.`,
+start:String.raw`typedef enum { INT, FLOAT } Kind;
+
+typedef struct {
+    Kind kind;
+    union {
+        int i;
+        float f;
+    } as;
+} Number;
+
+double as_double(Number n) {
+    // your code here
+}
+`,
+more:String.raw`A union is as big as its biggest field, not the sum of them.
+That saves memory when a value can be one of many kinds.
+
+Reading a field that isn't the one you last wrote gives
+garbage, the raw bytes seen as a different kind.
+
+This "tag + union" pattern is how languages like Python
+store values inside. You'll build one later in this course.`,
+links:[R('union','language/union'),BD]}
+]},
+
+{ch:'Stack and heap',lessons:[
+{id:'range',kr:[["7.8.5", "Storage Management", 148], ["B.5", "Utility Functions: <stdlib.h>", 229]],t:'malloc',f:'range.c',mode:'tests',
+tests:[{code:'int *r = make_range(5);',expr:'r[0]',label:'make_range(5)[0]',want:'0'},{code:'int *r = make_range(5);',expr:'r[4]',label:'make_range(5)[4]',want:'4'},{code:'int *r = make_range(100);',expr:'r[99]',label:'make_range(100)[99]',want:'99'}],
+task:String.raw`Variables inside a function live on the "stack".
+They vanish when the function returns.
+
+To keep memory after a function ends, ask for it
+on the "heap" with malloc:
+
+    int *nums = malloc(n * sizeof(int));
+
+malloc gives back an address, or NULL if there was no room.
+
+Your job: finish make_range.
+Get room for n ints, fill them with 0, 1, 2, ... n-1,
+and return the pointer.`,
+start:String.raw`#include <stdlib.h>
+
+int *make_range(int n) {
+    // your code here
+}
+`,
+more:String.raw`Stack: fast, automatic, small. Freed when the function returns.
+Heap: big, lasts as long as you want, but YOU must free it.
+
+Every malloc needs one free(ptr) when you're done.
+Forget it and you "leak" memory. Free twice and the program can crash.
+
+Never return the address of a local variable:
+    int x = 5; return &x;   // x is gone after return!`,
+links:[R('malloc','memory/malloc'),R('free','memory/free'),R('storage duration','language/storage_duration'),BD]},
+
+{id:'copystr',kr:[["5.5", "Character Pointers and Functions", 93], ["6.5", "Self-referential Structures (strdup)", 124]],t:'Copying to the heap',f:'copy.c',mode:'tests',
+tests:[{expr:'copy_string("snek")',type:'str',want:'snek'},{expr:'copy_string("")',type:'str',want:''},{code:'char s[] = "abc"; char *c = copy_string(s); s[0] = \'X\';',expr:'c',type:'str',label:'a real copy (changing the first one doesn\'t change it)',want:'abc'}],
+task:String.raw`Your job: finish copy_string.
+Make a brand new copy of s on the heap and return it.
+
+Steps:
+    1. How long is s? (strlen)
+    2. malloc that many chars, plus 1 for the '\0'
+    3. Copy the chars in (strcpy)
+
+The +1 is the bit everyone forgets!`,
+start:String.raw`#include <stdlib.h>
+#include <string.h>
+
+char *copy_string(const char *s) {
+    // your code here
+}
+`,
+more:String.raw`sizeof(char) is always 1, so malloc(len + 1) is enough.
+
+strcpy(dest, src) copies src into dest, including the '\0'.
+It trusts that dest is big enough. If not, it writes past the end.
+
+Many systems have strdup, which does exactly this lesson.
+It became part of standard C in C23.`,
+links:[R('strcpy','string/byte/strcpy'),R('strlen','string/byte/strlen'),R('malloc','memory/malloc'),BD]},
+
+{id:'grow',kr:[["7.8.5", "Storage Management", 148]],t:'realloc',f:'grow.c',mode:'tests',
+tests:[{code:'int *a = malloc(2 * sizeof(int)); a[0] = 7; a[1] = 8; a = grow(a, 2, 5);',expr:'a[1]',label:'old values are kept: a[1]',want:'8'},{code:'int *a = malloc(2 * sizeof(int)); a[0] = 7; a[1] = 8; a = grow(a, 2, 5);',expr:'a[2] + a[3] + a[4]',label:'new slots are 0',want:'0'},{code:'int *a = malloc(1 * sizeof(int)); a[0] = 3; a = grow(a, 1, 3);',expr:'a[0]',label:'a[0] still 3',want:'3'}],
+task:String.raw`An array on the heap can't just get longer.
+realloc asks for a bigger block, moves your values over,
+and gives back the (maybe new) address:
+
+    arr = realloc(arr, new_len * sizeof(int));
+
+Your job: finish grow.
+Make arr big enough for new_len ints, set the new slots
+(from old_len up to new_len - 1) to 0, and return it.`,
+start:String.raw`#include <stdlib.h>
+
+int *grow(int *arr, int old_len, int new_len) {
+    // your code here
+}
+`,
+more:String.raw`realloc may move the block. After it, the old pointer is no good:
+always use the one it returns.
+
+calloc(n, size) is like malloc, but fills the memory with zeros.
+malloc leaves whatever bytes were there before.`,
+links:[R('realloc','memory/realloc'),R('calloc','memory/calloc'),BD]}
+]},
+
+{ch:'Advanced pointers',lessons:[
+{id:'ptrptr',kr:[["5.6", "Pointer Arrays; Pointers to Pointers", 96]],t:'Pointers to pointers',f:'counter.c',mode:'tests',
+tests:[{code:'int *c = NULL; make_counter(&c, 7);',expr:'*c',label:'*c after make_counter(&c, 7)',want:'7'},{code:'int *c = NULL; make_counter(&c, 0);',expr:'c != NULL',label:'c is no longer NULL',want:'1'}],
+task:String.raw`To change an int, a function needs an int *.
+To change a POINTER, it needs a pointer to that pointer:
+
+    void make_counter(int **out, int start)
+
+Inside:
+    *out    is the caller's int * (you can set it)
+    **out   is the int it points at
+
+Your job: finish make_counter.
+malloc room for one int, store start in it,
+and put the address into *out.`,
+start:String.raw`#include <stdlib.h>
+
+void make_counter(int **out, int start) {
+    // your code here
+}
+`,
+more:String.raw`You see ** a lot in C:
+    char **argv   the list of words typed after a program's name
+    a function that "returns" a new object through a parameter
+      and uses the real return value for an error code.
+
+Read types right to left: int **p is "p is a pointer to a pointer to an int".`,
+links:[R('pointers','language/pointer'),BD]},
+
+{id:'voidptr',kr:[["A.6.8", "Pointers to Void", 176], ["5.11", "Pointers to Functions (a generic sort)", 106]],t:'void pointers',f:'swapany.c',mode:'tests',
+tests:[{code:'int a = 1, b = 2; swap_any(&a, &b, sizeof(int));',expr:'a * 10 + b',label:'swap ints 1, 2',want:'21'},{code:'double a = 1.5, b = 9.25; swap_any(&a, &b, sizeof(double));',expr:'a',type:'dbl',label:'swap doubles: a',want:'9.25'},{code:'char a = \'x\', b = \'y\'; swap_any(&a, &b, sizeof(char));',expr:'a',type:'chr',label:'swap chars: a',want:'y'}],
+task:String.raw`A void * is a pointer to "something, kind unknown".
+It can point at an int, a double, a struct, anything.
+
+You can't use *p on a void *, since C doesn't know the size.
+But memcpy can copy raw bytes:
+
+    memcpy(dest, src, size);
+
+Your job: finish swap_any. It swaps any two values
+that are size bytes big.
+Use a temporary block from malloc, three memcpy's, then free it.`,
+start:String.raw`#include <stdlib.h>
+#include <string.h>
+
+void swap_any(void *a, void *b, int size) {
+    // your code here
+}
+`,
+more:String.raw`This is how C does "generic" code. qsort in <stdlib.h> sorts any
+array this way: you give it void *, the size of one item,
+and how to compare two items.
+
+Real code uses size_t for sizes: an unsigned whole number
+big enough for any object's size.`,
+links:[R('memcpy','string/byte/memcpy'),R('qsort','algorithm/qsort'),BD]},
+
+{id:'list',kr:[["6.5", "Self-referential Structures", 124]],t:'Linked lists',f:'list.c',mode:'tests',
+tests:[{code:'Node c; c.value = 3; c.next = NULL; Node b; b.value = 2; b.next = &c; Node a; a.value = 1; a.next = &b;',expr:'list_sum(&a)',label:'1 -> 2 -> 3',want:'6'},{code:'Node a; a.value = 40; a.next = NULL;',expr:'list_sum(&a)',label:'just 40',want:'40'},{expr:'list_sum(NULL)',label:'empty list',want:'0'}],
+task:String.raw`A struct can point at another struct of the same kind.
+Chain them, and you get a linked list:
+
+    [1] -> [2] -> [3] -> NULL
+
+    typedef struct Node {
+        int value;
+        struct Node *next;
+    } Node;
+
+Your job: finish list_sum.
+Walk from head to the end (NULL), adding up every value.`,
+start:String.raw`typedef struct Node {
+    int value;
+    struct Node *next;
+} Node;
+
+int list_sum(Node *head) {
+    // your code here
+}
+`,
+more:String.raw`The struct needs a name (struct Node) so it can point at itself,
+because the short name Node isn't ready until the typedef ends.
+
+Walking a list:
+    for (Node *n = head; n != NULL; n = n->next) { ... }
+
+Linked lists are easy to grow, but slow to jump around in.
+Arrays are the opposite.`,
+links:[R('struct (self-reference)','language/struct'),BD]}
+]},
+
+{ch:'Stack data structure',lessons:[
+{id:'push',kr:[["4.3", "External Variables (a stack calculator)", 67]],t:'Stack: push',f:'stack.c',mode:'tests',
+tests:[{code:'Stack *s = stack_new(2); stack_push(s, 10); stack_push(s, 20); stack_push(s, 30);',expr:'s->count',label:'count after 3 pushes',want:'3'},{code:'Stack *s = stack_new(2); stack_push(s, 10); stack_push(s, 20); stack_push(s, 30);',expr:'s->data[2]',label:'top item',want:'30'},{code:'Stack *s = stack_new(2); for (int i = 0; i < 5; i++) stack_push(s, i);',expr:'s->capacity',label:'capacity doubles: 2 -> 4 -> 8',want:'8'}],
+task:String.raw`A stack is a pile: you add on top (push),
+and take from the top (pop). Last in, first out.
+
+Ours keeps ints in a heap array that grows:
+    count     how many items are in it
+    capacity  how many fit right now
+
+Your job: finish stack_push.
+If the stack is full (count == capacity),
+double the capacity with realloc first.
+Then put v at data[count], and add 1 to count.`,
+start:String.raw`#include <stdlib.h>
+
+typedef struct {
+    int count;
+    int capacity;
+    int *data;
+} Stack;
+
+Stack *stack_new(int capacity) {
+    Stack *s = malloc(sizeof(Stack));
+    s->count = 0;
+    s->capacity = capacity;
+    s->data = malloc(capacity * sizeof(int));
+    return s;
+}
+
+void stack_push(Stack *s, int v) {
+    // your code here
+}
+`,
+more:String.raw`Doubling (not +1) means realloc runs rarely: pushing a million items
+only grows the array about 20 times.
+
+Your program itself runs on a stack: every function call pushes
+a "frame" with its local variables, and return pops it.
+That's why locals vanish after return.`,
+links:[R('realloc','memory/realloc'),BD]},
+
+{id:'pop',kr:[["4.3", "External Variables (a stack calculator)", 67]],t:'Stack: pop',f:'stack.c',mode:'tests',
+tests:[{code:'Stack *s = stack_new(4); stack_push(s, 1); stack_push(s, 2);',expr:'stack_pop(s)',label:'pop after pushing 1, 2',want:'2'},{code:'Stack *s = stack_new(4); stack_push(s, 1); stack_push(s, 2); stack_pop(s);',expr:'s->count',label:'count after one pop',want:'1'},{code:'Stack *s = stack_new(4);',expr:'stack_pop(s)',label:'pop when empty',want:'-1'}],
+task:String.raw`Your job: finish stack_pop.
+Take the top item off and return it.
+If the stack is empty, return -1.
+
+(stack_new and stack_push are done for you.)`,
+start:String.raw`#include <stdlib.h>
+
+typedef struct {
+    int count;
+    int capacity;
+    int *data;
+} Stack;
+
+Stack *stack_new(int capacity) {
+    Stack *s = malloc(sizeof(Stack));
+    s->count = 0;
+    s->capacity = capacity;
+    s->data = malloc(capacity * sizeof(int));
+    return s;
+}
+
+void stack_push(Stack *s, int v) {
+    if (s->count == s->capacity) {
+        s->capacity *= 2;
+        s->data = realloc(s->data, s->capacity * sizeof(int));
+    }
+    s->data[s->count] = v;
+    s->count++;
+}
+
+int stack_pop(Stack *s) {
+    // your code here
+}
+`,
+more:String.raw`Popping doesn't erase the value. It just moves count down,
+so the next push writes over it.
+
+Returning -1 for "empty" is a common C habit, but it can't tell
+an empty stack from a real -1. Bigger programs return a bool
+and hand the value back through a pointer instead.`,
+links:[BD]}
+]},
+
+{ch:'Objects',lessons:[
+{id:'newobj',kr:[["6.8", "Unions", 131]],t:'Making objects',f:'object.c',mode:'tests',
+tests:[{code:'Object *o = new_int(42);',expr:'o->kind == OBJ_INT && o->data.v_int == 42',label:'new_int(42)',want:'1'},{code:'Object *o = new_string("hi");',expr:'o->data.v_string',type:'str',label:'new_string("hi") text',want:'hi'},{code:'char s[] = "abc"; Object *o = new_string(s); s[0] = \'Z\';',expr:'o->data.v_string',type:'str',label:'new_string keeps its own copy',want:'abc'}],
+task:String.raw`Let's build objects like a tiny language would.
+An Object is a tag plus a union, made on the heap.
+
+Your job: finish new_int and new_string.
+    new_int:    malloc an Object, set kind to OBJ_INT,
+                store v in data.v_int, return it.
+    new_string: same, but OBJ_STRING, and store a COPY
+                of s (malloc + strcpy) in data.v_string.
+
+Return NULL if malloc fails.`,
+start:String.raw`#include <stdlib.h>
+#include <string.h>
+
+typedef enum { OBJ_INT, OBJ_STRING } ObjKind;
+
+typedef struct {
+    ObjKind kind;
+    union {
+        int v_int;
+        char *v_string;
+    } data;
+} Object;
+
+Object *new_int(int v) {
+    // your code here
+}
+
+Object *new_string(const char *s) {
+    // your code here
+}
+`,
+more:String.raw`Why copy the string? If the object only kept the caller's pointer,
+the caller could change or free that text later, and the object
+would change too. Owning a copy keeps it safe.
+
+That means the object must also free its string when it is freed.
+"Who owns this memory?" is the main question of C programming.`,
+links:[R('union','language/union'),R('malloc','memory/malloc'),BD]},
+
+{id:'objadd',kr:[["7.8.1", "String Operations", 147]],t:'Adding objects',f:'object.c',mode:'tests',
+tests:[{code:'Object *r = obj_add(new_int(2), new_int(3));',expr:'r->data.v_int',label:'2 + 3',want:'5'},{code:'Object *r = obj_add(new_string("sn"), new_string("ek"));',expr:'r->data.v_string',type:'str',label:'"sn" + "ek"',want:'snek'},{code:'Object *r = obj_add(new_int(1), new_string("x"));',expr:'r == NULL',label:'int + string gives NULL',want:'1'}],
+task:String.raw`Your job: finish obj_add. It makes a NEW object:
+    int + int        a new int object with the sum
+    string + string  a new string object, both joined
+    anything else    NULL
+
+For strings: malloc room for both lengths + 1,
+strcpy the first in, then strcat the second.
+
+(new_int and new_string are done for you.)`,
+start:String.raw`#include <stdlib.h>
+#include <string.h>
+
+typedef enum { OBJ_INT, OBJ_STRING } ObjKind;
+
+typedef struct {
+    ObjKind kind;
+    union {
+        int v_int;
+        char *v_string;
+    } data;
+} Object;
+
+Object *new_int(int v) {
+    Object *o = malloc(sizeof(Object));
+    if (o == NULL) return NULL;
+    o->kind = OBJ_INT;
+    o->data.v_int = v;
+    return o;
+}
+
+Object *new_string(const char *s) {
+    Object *o = malloc(sizeof(Object));
+    if (o == NULL) return NULL;
+    o->kind = OBJ_STRING;
+    o->data.v_string = malloc(strlen(s) + 1);
+    strcpy(o->data.v_string, s);
+    return o;
+}
+
+Object *obj_add(Object *a, Object *b) {
+    // your code here
+}
+`,
+more:String.raw`This is roughly what happens when Python runs "sn" + "ek":
+it checks the kinds of both sides, then makes a new object.
+
+Each obj_add makes a new heap object, and nobody frees the old ones.
+In a real language, that's the garbage collector's job. Next chapter!`,
+links:[R('strcat','string/byte/strcat'),BD]}
+]},
+
+{ch:'Refcounting',lessons:[
+{id:'refcount',kr:[["8.7", "A Storage Allocator", 163]],t:'Reference counting',f:'refcount.c',mode:'tests',
+tests:[{code:'freed = 0; Object *o = new_int(1); obj_decref(o);',expr:'freed',label:'new object, one decref: freed',want:'1'},{code:'freed = 0; Object *o = new_int(1); obj_incref(o); obj_decref(o);',expr:'freed',label:'incref then decref: still alive',want:'0'},{code:'freed = 0; Object *o = new_int(1); obj_incref(o);',expr:'o->refcount',label:'refcount after one incref',want:'2'},{code:'freed = 0; obj_decref(NULL);',expr:'freed',label:'decref(NULL) does nothing',want:'0'}],
+task:String.raw`One way to free memory for you: count who is using each object.
+
+    refcount   how many places hold this object
+    incref     someone new holds it: refcount + 1
+    decref     someone let go: refcount - 1
+               if it hits 0, nobody needs it: free it!
+
+New objects start at 1.
+
+Your job: finish obj_incref and obj_decref.
+When the count hits 0, call obj_free(o).
+Both should do nothing if o is NULL.`,
+start:String.raw`#include <stdlib.h>
+
+int freed = 0;
+
+typedef struct {
+    int refcount;
+    int value;
+} Object;
+
+Object *new_int(int v) {
+    Object *o = malloc(sizeof(Object));
+    o->refcount = 1;
+    o->value = v;
+    return o;
+}
+
+void obj_free(Object *o) {
+    freed++;
+    free(o);
+}
+
+void obj_incref(Object *o) {
+    // your code here
+}
+
+void obj_decref(Object *o) {
+    // your code here
+}
+`,
+more:String.raw`Python does exactly this. Every object has a refcount, and most
+memory is freed the moment its count hits 0.
+
+The weak spot: cycles. If A points at B and B points at A,
+both counts stay at 1 forever, even when nothing else can reach them.
+They leak. That's why Python also has a second collector...`,
+links:[['GNU C Library: memory allocation','https://www.gnu.org/software/libc/manual/html_node/Memory-Allocation.html'],BD]}
+]},
+
+{ch:'Mark and sweep',lessons:[
+{id:'mark',kr:[["6.5", "Self-referential Structures", 124]],t:'Mark',f:'gc.c',mode:'tests',
+tests:[{code:'Object c; c.marked = 0; c.child = NULL; Object b; b.marked = 0; b.child = &c; Object a; a.marked = 0; a.child = &b; mark(&a);',expr:'a.marked + b.marked + c.marked',label:'a -> b -> c, mark(a): all 3 marked',want:'3'},{code:'Object a; a.marked = 0; a.child = NULL; Object b; b.marked = 0; b.child = NULL; mark(&a);',expr:'b.marked',label:'b is not reachable from a',want:'0'},{code:'Object a; a.marked = 0; Object b; b.marked = 0; a.child = &b; b.child = &a; mark(&a);',expr:'a.marked + b.marked',label:'a cycle: a <-> b (must not loop forever)',want:'2'}],
+task:String.raw`The other way to collect garbage: mark and sweep.
+
+Step 1, mark: start from the objects the program can
+see ("roots"), and mark everything they can reach.
+Anything left unmarked is garbage.
+
+Each Object here may point at one child.
+
+Your job: finish mark.
+    If o is NULL, or already marked, stop.
+    Otherwise set o->marked = 1, then mark its child.
+
+The "already marked" check is what stops cycles
+from looping forever.`,
+start:String.raw`typedef struct Object {
+    int marked;
+    struct Object *child;
+} Object;
+
+void mark(Object *o) {
+    // your code here
+}
+`,
+more:String.raw`Unlike refcounting, mark and sweep handles cycles: if nothing
+outside reaches A and B, neither gets marked, and both get swept.
+
+The cost: the program has to pause while the collector walks
+everything. Go, Java and JavaScript all use smarter versions of this.`,
+links:[R('struct (self-reference)','language/struct'),BD]},
+
+{id:'sweep',kr:[["8.7", "A Storage Allocator", 163]],t:'Sweep',f:'gc.c',mode:'tests',
+tests:[{code:'VM *vm = vm_new(); Object *a = vm_alloc(vm); Object *b = vm_alloc(vm); Object *c = vm_alloc(vm); a->marked = 1; c->marked = 1;',expr:'sweep(vm)',label:'3 objects, 1 unmarked: freed',want:'1'},{code:'VM *vm = vm_new(); Object *a = vm_alloc(vm); Object *b = vm_alloc(vm); a->marked = 1; sweep(vm);',expr:'vm->count',label:'objects left after sweep',want:'1'},{code:'VM *vm = vm_new(); Object *a = vm_alloc(vm); a->marked = 1; sweep(vm);',expr:'a->marked',label:'survivors are unmarked for next time',want:'0'},{code:'VM *vm = vm_new(); vm_alloc(vm); vm_alloc(vm);',expr:'sweep(vm)',label:'nothing marked: all freed',want:'2'}],
+task:String.raw`Step 2, sweep: walk the list of EVERY object.
+    unmarked  free it, and take it out of the list
+    marked    keep it, and set marked back to 0
+
+Our VM keeps all objects in an array: vm->objects,
+with vm->count of them.
+
+Your job: finish sweep. Return how many were freed.
+
+Hint: build the list of keepers as you go.
+Keep a second counter "kept". Each survivor goes to
+vm->objects[kept], then kept++. At the end, count = kept.`,
+start:String.raw`#include <stdlib.h>
+
+typedef struct {
+    int marked;
+} Object;
+
+typedef struct {
+    Object *objects[64];
+    int count;
+} VM;
+
+VM *vm_new(void) {
+    VM *vm = malloc(sizeof(VM));
+    vm->count = 0;
+    return vm;
+}
+
+Object *vm_alloc(VM *vm) {
+    Object *o = malloc(sizeof(Object));
+    o->marked = 0;
+    vm->objects[vm->count] = o;
+    vm->count++;
+    return o;
+}
+
+int sweep(VM *vm) {
+    // your code here
+}
+`,
+more:String.raw`Put mark and sweep together and you have a full collector:
+    1. mark every root
+    2. sweep
+Run it whenever too many objects have piled up.
+
+You've now gone from printf to garbage collectors.
+That's the heart of how languages like Python manage memory.`,
+links:[R('free','memory/free'),BD]}
+]},
+{ch:'K&R classics',lessons:[
+{id:'kr-table',kr:[["1.2","Variables and Arithmetic Expressions",11],["1.3","The for statement",16]],krx:'Exercise 1-4, page 16',t:'Temperature table',f:'temps.c',mode:'output',
+expect:'  0   32.0\n 20   68.0\n 40  104.0\n 60  140.0\n 80  176.0\n100  212.0\n',
+task:String.raw`The first program in the K&R book prints a temperature table.
+Let's do the other direction: Celsius to Fahrenheit.
+
+    F = C * 9 / 5 + 32
+
+Your job: print a row for C = 0, 20, 40, 60, 80, 100.
+Each row: the Celsius as %3d, a space,
+then the Fahrenheit as %6.1f, then \n.
+
+The first row looks like:
+      0   32.0
+
+Careful: C * 9 / 5 with ints throws away the part after the dot.
+Use 5.0 somewhere.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    // your loop here
+
+    return 0;
+}
+`,
+more:String.raw`%3d means "at least 3 wide, padded with spaces on the left".
+%6.1f means "at least 6 wide, 1 digit after the dot".
+That's how the columns line up.
+
+K&R also shows symbolic constants (section 1.4):
+    #define LOWER 0
+    #define UPPER 100
+    #define STEP  20
+Magic numbers with names are easier to change later.`,
+links:[R('printf width and precision','io/fprintf'),R('#define','preprocessor/replace')]},
+
+{id:'kr-reverse',kr:[["1.9","Character Arrays",29]],krx:'Exercise 1-19, page 31',t:'Reverse a string',f:'reverse.c',mode:'tests',
+tests:[{code:'char w[] = "hello"; reverse(w);',expr:'w',type:'str',label:'reverse("hello")',want:'olleh'},{code:'char w[] = "ab"; reverse(w);',expr:'w',type:'str',label:'reverse("ab")',want:'ba'},{code:'char w[] = "x"; reverse(w);',expr:'w',type:'str',label:'reverse("x")',want:'x'},{code:'char w[] = ""; reverse(w);',expr:'w',type:'str',label:'reverse("")',want:''}],
+task:String.raw`Your job: finish reverse.
+Turn the string around, in place.
+"hello" becomes "olleh".
+
+Hint: use two positions, i at the start and j at the
+last char (length - 1). Swap s[i] and s[j], move them
+toward each other, and stop when they meet.`,
+start:String.raw`#include <string.h>
+
+void reverse(char *s) {
+    // your code here
+}
+`,
+more:String.raw`K&R writes this kind of loop with a comma, which lets
+a for loop move two variables at once:
+    for (i = 0, j = strlen(s) - 1; i < j; i++, j--)
+That's real C, but this pad's runner can't read the comma there.
+Here, set i and j before the loop and use while (i < j).
+
+The book later asks for a recursive version (Exercise 4-13):
+swap the ends, then reverse what's in between.`,
+links:[R('the comma operator','language/operator_other'),R('strlen','string/byte/strlen')]},
+
+{id:'kr-htoi',kr:[["2.7","Type Conversions",41]],krx:'Exercise 2-3, page 44',t:'Hex to int',f:'htoi.c',mode:'tests',
+tests:[{expr:'htoi("1f")',want:'31'},{expr:'htoi("0xFF")',want:'255'},{expr:'htoi("0X10")',want:'16'},{expr:'htoi("7")',want:'7'},{expr:'htoi("aB")',want:'171'}],
+task:String.raw`Hexadecimal is base 16. Its digits are 0-9 then a-f
+(or A-F), where a is 10 and f is 15.
+    "1f" is 1*16 + 15 = 31
+
+Your job: finish htoi. Turn a hex string into an int.
+It may start with "0x" or "0X": skip that if it's there.
+
+Hint: go left to right. For each digit:
+    n = 16 * n + (value of this digit)
+A digit char c from '0' to '9' has value c - '0'.
+From 'a' to 'f', it's c - 'a' + 10.`,
+start:String.raw`int htoi(const char *s) {
+    int n = 0;
+    // your code here
+    return n;
+}
+`,
+more:String.raw`c - '0' works because the digit chars sit next to each other:
+'0' is 48, '1' is 49, ... So '7' - '0' is 7.
+
+C can write hex numbers directly: 0x1f is 31.
+printf("%x", 31) shows "1f". In memory it's all the same bits.`,
+links:[R('integer constants (hex)','language/integer_constant'),R('strtol (the library way)','string/byte/strtol')]},
+
+{id:'kr-squeeze',kr:[["2.8","Increment and Decrement Operators",44]],krx:'Exercise 2-4, page 46',t:'Squeeze',f:'squeeze.c',mode:'tests',
+tests:[{code:'char w[] = "hello world"; squeeze(w, "lo");',expr:'w',type:'str',label:'squeeze("hello world", "lo")',want:'he wrd'},{code:'char w[] = "banana"; squeeze(w, "a");',expr:'w',type:'str',label:'squeeze("banana", "a")',want:'bnn'},{code:'char w[] = "abc"; squeeze(w, "xyz");',expr:'w',type:'str',label:'squeeze("abc", "xyz")',want:'abc'}],
+task:String.raw`Your job: finish squeeze.
+Remove from s1 every char that appears anywhere in s2.
+    squeeze("hello world", "lo")  gives  "he wrd"
+
+Hint: keep two positions. i reads every char of s1.
+k is where the next KEPT char goes. If s1[i] is not
+in s2, copy it to s1[k] and k++.
+At the end, put '\0' at s1[k].`,
+start:String.raw`void squeeze(char *s1, const char *s2) {
+    // your code here
+}
+`,
+more:String.raw`s[k++] = c; puts c at s[k] and THEN adds 1 to k.
+s[++k] = c; would add 1 first. That's the difference
+between postfix ++ and prefix ++.
+
+The library has strchr(s2, c), which tells if c is in s2.
+That makes the inner loop one line.`,
+links:[R('increment and decrement','language/operator_incdec'),R('strchr','string/byte/strchr')]},
+
+{id:'kr-any',kr:[["2.8","Increment and Decrement Operators",44]],krx:'Exercise 2-5, page 46',t:'Any',f:'any.c',mode:'tests',
+tests:[{expr:'any("hello", "xyl")',want:'2'},{expr:'any("hello", "oh")',want:'0'},{expr:'any("hello", "xyz")',want:'-1'},{expr:'any("", "a")',want:'-1'}],
+task:String.raw`Your job: finish any.
+Give back the position of the FIRST char in s1
+that matches any char in s2.
+If none match, give back -1.
+    any("hello", "xyl")  gives 2  (the first 'l')`,
+start:String.raw`int any(const char *s1, const char *s2) {
+    // your code here
+}
+`,
+more:String.raw`The library function strpbrk does the same job, but gives back
+a pointer to the char instead of its position.
+
+A pointer and a position are two ways to say "where":
+if p points into s, then p - s is the position.`,
+links:[R('strpbrk','string/byte/strpbrk')]},
+
+{id:'kr-bitcount',kr:[["2.9","Bitwise Operators",46],["2.10","Assignment Operators and Expressions",47]],krx:'Exercise 2-9, page 48',t:'Counting bits',f:'bits.c',mode:'tests',
+tests:[{expr:'bitcount(0)',want:'0'},{expr:'bitcount(1)',want:'1'},{expr:'bitcount(7)',want:'3'},{expr:'bitcount(255)',want:'8'},{expr:'bitcount(1024)',want:'1'}],
+task:String.raw`Numbers are stored as bits (1s and 0s).
+    7 is 111, so it has three 1-bits.
+
+Bit operators work on each bit:
+    &  and     |  or     ^  xor     ~  flip
+    << shift left       >> shift right
+
+A neat trick from K&R: x & (x - 1) removes the
+rightmost 1-bit of x.  (6 is 110, 5 is 101, 6 & 5 is 100.)
+
+Your job: finish bitcount.
+Count the 1-bits by removing them one at a time
+until x is 0.`,
+start:String.raw`int bitcount(unsigned x) {
+    int b = 0;
+    // your code here
+    return b;
+}
+`,
+more:String.raw`Why does the trick work? Subtracting 1 flips the rightmost 1
+into a 0, and every 0 to its right into a 1. AND-ing with the
+original wipes all of those, leaving everything else alone.
+
+unsigned means "no negative numbers". Shifting a negative
+signed number right can fill with 1s on some machines,
+so bit code uses unsigned.`,
+links:[R('bitwise operators','language/operator_arithmetic'),R('stdbit.h (C23 bit counting)','numeric/bit')]},
+
+{id:'kr-lower',kr:[["2.11","Conditional Expressions",49]],krx:'Exercise 2-10, page 49',t:'lower with ?:',f:'lower.c',mode:'tests',
+tests:[{expr:"lower('Q')",type:'chr',want:'q'},{expr:"lower('a')",type:'chr',want:'a'},{expr:"lower('5')",type:'chr',want:'5'},{expr:"lower('Z')",type:'chr',want:'z'}],
+task:String.raw`C has a one-line if, the "conditional expression":
+
+    max = (a > b) ? a : b;
+
+Read it as: is a > b? If yes, a. If not, b.
+
+Your job: finish lower in ONE return line, using ? :
+If c is a capital letter, give back the lowercase one.
+Otherwise give back c unchanged.`,
+start:String.raw`char lower(char c) {
+    // your code here
+}
+`,
+more:String.raw`'a' - 'A' is 32, the gap between the two alphabets.
+So c + 'a' - 'A' turns 'Q' into 'q' without remembering 32.
+
+? : gives back a value, so it can go anywhere a value can:
+    printf("%d item%s", n, n == 1 ? "" : "s");`,
+links:[R('conditional operator','language/operator_other'),R('tolower','string/byte/tolower')]},
+
+{id:'kr-binsearch',kr:[["3.3","Else-If",53]],krx:'Exercise 3-1, page 54',t:'Binary search',f:'search.c',mode:'tests',
+tests:[{code:'int v[] = {2, 4, 8, 16, 32, 64};',expr:'binsearch(16, v, 6)',want:'3'},{code:'int v[] = {2, 4, 8, 16, 32, 64};',expr:'binsearch(2, v, 6)',want:'0'},{code:'int v[] = {2, 4, 8, 16, 32, 64};',expr:'binsearch(64, v, 6)',want:'5'},{code:'int v[] = {2, 4, 8, 16, 32, 64};',expr:'binsearch(5, v, 6)',want:'-1'}],
+task:String.raw`Looking for a number in a SORTED array?
+Don't check every box. Check the middle:
+    too big? the answer is in the left half.
+    too small? the right half.
+Each step throws away half.
+
+Your job: finish binsearch. Find x in v (n items,
+smallest first). Give back its position, or -1.
+
+    low = 0, high = n - 1
+    while low <= high:
+        mid = (low + high) / 2
+        ...`,
+start:String.raw`int binsearch(int x, int v[], int n) {
+    int low = 0, high = n - 1;
+    // your code here
+    return -1;
+}
+`,
+more:String.raw`A million items take at most 20 checks, because 2 to the 20th
+is about a million. A plain loop could take a million checks.
+
+The book's exercise is to make it use only ONE test inside the loop.
+Try it after you pass: is that faster or not?
+
+The library version is bsearch in <stdlib.h>.`,
+links:[R('bsearch','algorithm/bsearch')]},
+
+{id:'kr-strrindex',kr:[["4.1","Basics of Functions",62]],krx:'Exercise 4-1, page 65',t:'Find from the right',f:'strindex.c',mode:'tests',
+tests:[{expr:'strrindex("ould you could", "ould")',want:'10'},{expr:'strrindex("abcabc", "abc")',want:'3'},{expr:'strrindex("abc", "x")',want:'-1'},{expr:'strrindex("aaa", "a")',want:'2'}],
+task:String.raw`Your job: finish strrindex.
+Give back the position where t starts in s,
+for the RIGHTMOST place it appears. -1 if never.
+    strrindex("abcabc", "abc")  gives 3
+
+Hint: try every start position i in s. At each one,
+check if t matches there, char by char.
+Remember the last i that matched.`,
+start:String.raw`int strrindex(const char *s, const char *t) {
+    int found = -1;
+    // your code here
+    return found;
+}
+`,
+more:String.raw`Section 4.1 builds a little "grep": a program that prints lines
+containing a pattern. It splits the job into small functions,
+each doing one thing. That's the habit the chapter teaches.
+
+The library has strstr(s, t), which finds the leftmost match.`,
+links:[R('strstr','string/byte/strstr')]},
+
+{id:'kr-strend',kr:[["5.5","Character Pointers and Functions",93]],krx:'Exercise 5-4, page 96',t:'Ends with',f:'strend.c',mode:'tests',
+tests:[{expr:'strend("hello.c", ".c")',want:'1'},{expr:'strend("hello.c", ".h")',want:'0'},{expr:'strend("hi", "high")',want:'0'},{expr:'strend("same", "same")',want:'1'}],
+task:String.raw`Your job: finish strend, using pointers.
+Give back 1 if t is at the very end of s, else 0.
+    strend("hello.c", ".c")  gives 1
+
+Hint: if t is longer than s, it's 0.
+Otherwise move a pointer to s + (len of s - len of t),
+and compare from there to the end.`,
+start:String.raw`#include <string.h>
+
+int strend(const char *s, const char *t) {
+    // your code here
+}
+`,
+more:String.raw`Chapter 5 shows short pointer versions of string functions,
+like this strcpy:
+    while ((*s++ = *t++) != '\0')
+        ;
+It copies a char, moves both pointers, and stops after the '\0'.
+Clever, but take your time reading it.
+
+strcmp(a, b) gives 0 when the strings are the same.`,
+links:[R('strcmp','string/byte/strcmp')]},
+
+{id:'kr-calloc',kr:[["8.7","A Storage Allocator",163],["7.8.5","Storage Management",148]],krx:'Exercise 8-6, page 167',t:'Write calloc',f:'calloc.c',mode:'tests',
+tests:[{code:'int *a = my_calloc(5, sizeof(int));',expr:'a[0] + a[1] + a[2] + a[3] + a[4]',label:'5 ints, all 0',want:'0'},{code:'char *c = my_calloc(4, 1);',expr:'c[3]',label:'4 chars, last one is 0',want:'0'},{code:'double *d = my_calloc(3, sizeof(double)); d[2] = 1.5;',expr:'d[2]',type:'dbl',label:'usable memory',want:'1.5'}],
+task:String.raw`calloc(n, size) gets room for n things of size bytes,
+and fills it all with zeros.
+
+Your job: finish my_calloc, using malloc.
+    1. malloc n * size bytes
+    2. if that gave NULL, give back NULL
+    3. set every byte to 0
+    4. give it back
+
+Hint: to touch single bytes, use a char pointer:
+    char *p = mem;   then  p[i] = 0`,
+start:String.raw`#include <stdlib.h>
+
+void *my_calloc(int n, int size) {
+    // your code here
+}
+`,
+more:String.raw`Chapter 8.7 builds malloc and free themselves: memory is kept as
+a list of free blocks, and malloc walks the list to find one
+big enough. It's the most advanced example in the book.
+
+memset(p, 0, bytes) is the library way to fill with zeros.
+A real calloc also checks that n * size doesn't overflow.`,
+links:[R('calloc','memory/calloc'),R('memset','string/byte/memset')]}
+]}
+];
+const REFS=[
+['The C standard (C23 working draft, N3220)','https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3220.pdf'],
+['WG14: the C standards committee','https://www.open-std.org/jtc1/sc22/wg14/'],
+['cppreference: C reference','https://en.cppreference.com/w/c'],
+['GNU C Reference Manual','https://www.gnu.org/software/gnu-c-manual/gnu-c-manual.html'],
+BD,
+['K&R: the book\'s official page (by Brian Kernighan)','https://www.cs.princeton.edu/~bwk/cbook.html']];
+
+/* ---------- the course, in the order of The C Programming Language (K&R, 2nd ed.) ---------- */
+const SEC={
+'1.1':['Getting Started',9],'1.2':['Variables and Arithmetic Expressions',11],'1.3':['The for statement',16],'1.4':['Symbolic Constants',17],
+'1.5':['Character Input and Output',18],'1.6':['Arrays',23],'1.7':['Functions',25],'1.8':['Arguments - Call by Value',28],'1.9':['Character Arrays',29],'1.10':['External Variables and Scope',31],
+'2.2':['Data Types and Sizes',35],'2.3':['Constants',36],'2.5':['Arithmetic Operators',40],'2.6':['Relational and Logical Operators',40],'2.7':['Type Conversions',41],
+'2.8':['Increment and Decrement Operators',44],'2.9':['Bitwise Operators',46],'2.10':['Assignment Operators and Expressions',47],'2.11':['Conditional Expressions',49],
+'3.3':['Else-If',53],'3.4':['Switch',54],'3.5':['Loops - While and For',56],'3.6':['Loops - Do-While',58],'3.7':['Break and Continue',59],
+'4.1':['Basics of Functions',62],'4.2':['Functions Returning Non-integers',65],'4.3':['External Variables',67],'4.6':['Static Variables',75],'4.10':['Recursion',78],'4.11':['The C Preprocessor',79],
+'5.1':['Pointers and Addresses',83],'5.2':['Pointers and Function Arguments',84],'5.3':['Pointers and Arrays',87],'5.5':['Character Pointers and Functions',93],
+'5.6':['Pointer Arrays; Pointers to Pointers',96],'5.7':['Multi-dimensional Arrays',99],'5.8':['Initialization of Pointer Arrays',101],'5.10':['Command-line Arguments',102],'5.11':['Pointers to Functions',106],
+'6.1':['Basics of Structures',114],'6.2':['Structures and Functions',116],'6.3':['Arrays of Structures',118],'6.4':['Pointers to Structures',122],
+'6.5':['Self-referential Structures',124],'6.6':['Table Lookup',127],'6.7':['Typedef',129],'6.8':['Unions',131],
+'7.1':['Standard Input and Output',135],'7.2':['Formatted Output - printf',137],'7.4':['Formatted Input - Scanf',140],'7.5':['File Access',142],'7.8.5':['Storage Management',148],
+'8.7':['Example - A Storage Allocator',163]};
+const CHAPTERS={'1':'A Tutorial Introduction','2':'Types, Operators and Expressions','3':'Control Flow','4':'Functions and Program Structure','5':'Pointers and Arrays','6':'Structures','7':'Input and Output','8':'The UNIX System Interface'};
+
+const NEW_=[
+{id:'kr-ex1-5',krx:'Exercise 1-5, page 17',t:'Symbolic constants',f:'temps2.c',mode:'output',
+expect:'300  148.9\n280  137.8\n260  126.7\n240  115.6\n220  104.4\n200   93.3\n180   82.2\n160   71.1\n140   60.0\n120   48.9\n100   37.8\n 80   26.7\n 60   15.6\n 40    4.4\n 20   -6.7\n  0  -17.8\n',
+task:String.raw`Numbers buried in code ("magic numbers") are hard to change.
+#define gives them names:
+
+    #define UPPER 300
+
+Before compiling, C swaps every UPPER for 300.
+
+The book's table goes from Fahrenheit to Celsius:
+    C = (5.0 / 9.0) * (F - 32)
+
+Your job: print the table BACKWARDS, from UPPER down to LOWER,
+in steps of STEP. Each row: F as %3d, a space, C as %6.1f, then \n.
+Use the three names, not the numbers.`,
+start:String.raw`#include <stdio.h>
+
+#define LOWER 0
+#define UPPER 300
+#define STEP  20
+
+int main(void) {
+    // your loop here
+
+    return 0;
+}
+`,
+more:String.raw`By habit, #define names are written in CAPITALS so you can
+tell them apart from variables.
+
+There's no = and no ; in a #define. It is a plain text swap:
+#define UPPER 300; would paste "300;" everywhere, which breaks things.`,
+links:[R('#define','preprocessor/replace')]},
+
+{id:'copy',t:'Copying input',f:'copy.c',mode:'output',input:'Hello\nC is fun\n',expect:'Hello\nC is fun\n',
+task:String.raw`getchar() reads the next character of input.
+putchar(c) writes one character.
+When the input runs out, getchar() gives back EOF.
+
+The book's famous copy loop:
+
+    while ((c = getchar()) != EOF)
+        putchar(c);
+
+The pad types this for your program:
+    Hello
+    C is fun
+
+Your job: copy all of the input to the output.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    int c;
+
+    // your code here
+
+    return 0;
+}
+`,
+more:String.raw`Why is c an int and not a char? EOF is a value that no real
+character has (usually -1). A char might not be able to hold it,
+so the book uses int.
+
+(c = getchar()) != EOF does two things: it stores the character in c,
+then compares. The ( ) matter: without them, c would get the
+result of the != test, which is 1 or 0.`,
+links:[R('getchar','io/getchar'),R('putchar','io/putchar')]},
+
+{id:'kr-ex1-8',krx:'Exercise 1-8, page 21',t:'Counting blanks, tabs and newlines',f:'count.c',mode:'output',input:'a b\tc\n d  e\n\t\n',expect:'4 2 3\n',
+task:String.raw`Characters in single quotes are small numbers:
+    ' '   a blank
+    '\t'  a tab
+    '\n'  a newline
+
+Your job: count the blanks, tabs and newlines in the input,
+then print the three counts on one line:
+
+    printf("%d %d %d\n", blanks, tabs, newlines);
+
+The pad's input has 4 blanks, 2 tabs and 3 newlines.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    int c, blanks = 0, tabs = 0, newlines = 0;
+
+    // your code here
+
+    printf("%d %d %d\n", blanks, tabs, newlines);
+    return 0;
+}
+`,
+more:String.raw`++nl is short for nl = nl + 1.
+The book uses ++ before the name here. For a line on its own,
+++nl and nl++ do the same thing.
+
+'\n' is a "character constant": it's really the number 10.
+"\n" in double quotes is a string, an array of two chars: 10 and 0.`,
+links:[R('character constants','language/character_constant')]},
+
+{id:'kr-ex1-9',krx:'Exercise 1-9, page 21',t:'Squashing blanks',f:'blanks.c',mode:'output',input:'a  b   c\nd e    f\n',expect:'a b c\nd e f\n',
+task:String.raw`Your job: copy the input to the output, but replace
+every run of two or more blanks with a single blank.
+    "a  b   c"  becomes  "a b c"
+
+Hint: remember the character you saw last (start it at 0).
+Only skip a blank if the last one was a blank too.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    int c, last = 0;
+
+    // your code here
+
+    return 0;
+}
+`,
+more:String.raw`Keeping "what I saw last" in a variable is a tiny "state machine".
+The next lessons use the same idea to find where words start and end.`,
+links:[R('if statement','language/if')]},
+
+{id:'kr-ex1-12',krx:'Exercise 1-12, page 22',t:'One word per line',f:'words.c',mode:'output',input:'the quick  brown\tfox\njumps\n',expect:'the\nquick\nbrown\nfox\njumps\n',
+task:String.raw`A "word" is any run of characters that are not
+a blank, a tab or a newline.
+
+Your job: print each word of the input on its own line.
+No empty lines, even where there are two blanks in a row.
+
+Hint: the book's word counter keeps a state:
+    IN  (inside a word)  or  OUT (between words).
+When you leave a word, print one '\n'.`,
+start:String.raw`#include <stdio.h>
+
+#define IN  1
+#define OUT 0
+
+int main(void) {
+    int c, state = OUT;
+
+    // your code here
+
+    return 0;
+}
+`,
+more:String.raw`|| means "or". The book tests for a separator with:
+    if (c == ' ' || c == '\n' || c == '\t')
+
+C stops checking as soon as it knows the answer: if c is a blank,
+the other two tests never run.`,
+links:[R('logical operators','language/operator_logical')]},
+
+{id:'kr-ex1-13',krx:'Exercise 1-13, page 25',t:'A word-length histogram',f:'hist.c',mode:'output',input:'a bb cc ddd e\nffff\n',expect:'1 |**\n2 |**\n3 |*\n4 |*\n',
+task:String.raw`Arrays hold many values of the same kind:
+    int nlen[11];      // nlen[0] ... nlen[10]
+
+Your job: count how many words have each length,
+then draw a bar of * for each length, from 1 up to the longest:
+
+    1 |**
+    2 |**
+    3 |*
+    4 |*
+
+Every length from 1 to the longest gets a line,
+even if no word has that length (then it's just "5 |").
+Words are at most 10 letters long.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    int c, i, j, len = 0, longest = 0;
+    int nlen[11];
+
+    for (i = 0; i <= 10; i++)
+        nlen[i] = 0;
+
+    // count word lengths here
+
+    // print the bars here
+
+    return 0;
+}
+`,
+more:String.raw`C doesn't zero a local array for you. Its boxes start with
+whatever bytes were there, so the loop at the top matters.
+
+Careful with the last word: if the input ends without a blank or
+newline after it, you still need to count it.`,
+links:[R('arrays','language/array')]},
+
+{id:'kr-ex1-15',krx:'Exercise 1-15, page 27',t:'Your own function',f:'celsius.c',mode:'tests',
+tests:[{expr:'celsius(32)',type:'dbl',want:'0'},{expr:'celsius(212)',type:'dbl',want:'100'},{expr:'celsius(98)',type:'dbl',want:'36.666667'},{expr:'celsius(0)',type:'dbl',want:'-17.777778'}],
+task:String.raw`A function wraps a job in a name, so you can reuse it:
+
+    int power(int base, int n) {
+        int p = 1;
+        for (int i = 1; i <= n; i++)
+            p = p * base;
+        return p;
+    }
+
+Your job: finish celsius.
+Turn a Fahrenheit temperature into Celsius:
+    (5.0 / 9.0) * (fahr - 32)`,
+start:String.raw`double celsius(int fahr) {
+    // your code here
+}
+`,
+more:String.raw`The names inside the ( ) are "parameters". The values you call
+with are "arguments". celsius(98) sets fahr to 98 for that call.
+
+Section 1.8, "call by value": a function gets copies of its
+arguments. Changing fahr inside celsius can't change anything
+outside it. Chapter 5 shows how pointers get around that.`,
+links:[R('function definitions','language/function_definition')]},
+
+{id:'extern',t:'External variables',f:'mean.c',mode:'tests',
+tests:[{code:'total = 0; count = 0; add(4); add(6);',expr:'mean()',type:'dbl',label:'add 4 and 6, mean',want:'5'},{code:'total = 0; count = 0; add(1); add(2); add(2);',expr:'count',label:'count after 3 adds',want:'3'},{code:'total = 0; count = 0; add(7);',expr:'total',label:'total after add(7)',want:'7'}],
+task:String.raw`A variable made OUTSIDE every function is "external":
+every function in the file can see and change it.
+
+    int total = 0;
+    int count = 0;
+
+Your job:
+    add(n):   add n to total, and 1 to count
+    mean():   give back total / count, as a double`,
+start:String.raw`int total = 0;
+int count = 0;
+
+void add(int n) {
+    // your code here
+}
+
+double mean(void) {
+    // your code here
+}
+`,
+more:String.raw`External variables are handy, but every function can change them,
+so bugs get hard to track. The book warns about this, and most
+programs keep them few.
+
+The book also shows "extern int total;" inside a function: that
+says "this lives elsewhere". In one file you don't need it.
+(This pad's runner ignores extern lines for that reason.)`,
+links:[R('storage duration','language/storage_duration'),R('scope','language/scope')]},
+
+{id:'kr-ex2-1',krx:'Exercise 2-1, page 36',t:'How big is a char?',f:'ranges.c',mode:'tests',
+tests:[{expr:'uchar_max()',want:'255'},{expr:'schar_max()',want:'127'},{expr:'schar_min()',want:'-128'}],
+task:String.raw`A char is 8 bits. unsigned char holds 0 to 255.
+signed char holds -128 to 127.
+
+You can find these without looking them up:
+    ~0           is "all bits on"
+    (unsigned char)~0    is 8 bits on: 255
+    >> 1         shifts right one bit, dropping the top bit
+
+Your job:
+    uchar_max:  the biggest unsigned char
+    schar_max:  the biggest signed char (all bits but the top one)
+    schar_min:  the smallest signed char (it's -max - 1)`,
+start:String.raw`int uchar_max(void) {
+    // your code here
+}
+
+int schar_max(void) {
+    // your code here
+}
+
+int schar_min(void) {
+    // your code here
+}
+`,
+more:String.raw`<limits.h> has these as names: UCHAR_MAX, SCHAR_MAX, INT_MAX...
+(This pad's runner doesn't have limits.h, so we work them out.)
+
+Why one more negative than positive? Signed numbers use "two's
+complement": the top bit counts as -128 instead of +128.`,
+links:[R('number types and ranges','language/arithmetic_types'),R('limits.h','types/limits')]},
+
+{id:'leap',t:'Leap years',f:'leap.c',mode:'tests',
+tests:[{expr:'is_leap(2024)',want:'1'},{expr:'is_leap(2023)',want:'0'},{expr:'is_leap(1900)',want:'0'},{expr:'is_leap(2000)',want:'1'}],
+task:String.raw`% gives the remainder: 2024 % 4 is 0.
+
+A year is a leap year if:
+    it divides by 4, but not by 100,
+    OR it divides by 400.
+So 1900 isn't one, but 2000 is.
+
+Your job: finish is_leap. Give back 1 for a leap year, 0 if not.
+You can do it in one line with &&, || and %.`,
+start:String.raw`int is_leap(int year) {
+    // your code here
+}
+`,
+more:String.raw`&& is done before ||, so
+    a && b || c   means   (a && b) || c
+The book writes the leap test with no extra ( ), but adding them
+never hurts and helps the next reader.
+
+A test like (x == 0) gives back 1 or 0, so you can return it directly.`,
+links:[R('% and other math operators','language/operator_arithmetic'),R('operator precedence','language/operator_precedence')]},
+
+{id:'atoi',t:'atoi',f:'atoi.c',mode:'tests',
+tests:[{expr:'my_atoi("123")',want:'123'},{expr:'my_atoi("42abc")',want:'42'},{expr:'my_atoi("7")',want:'7'},{expr:'my_atoi("x9")',want:'0'}],
+task:String.raw`Text "123" is not the number 123. It's the chars
+'1' '2' '3'. To turn digits into a number:
+
+    n = 10 * n + (s[i] - '0');
+
+for each digit, left to right.
+
+Your job: finish my_atoi. Stop at the first char
+that isn't a digit (so "42abc" gives 42).`,
+start:String.raw`int my_atoi(const char *s) {
+    int n = 0;
+    // your code here
+    return n;
+}
+`,
+more:String.raw`s[i] - '0' works because '0' to '9' are next to each other:
+'7' - '0' is 7. This is a "type conversion": a char used as a number.
+
+The book improves atoi in section 3.5 to skip blanks and handle
+a + or - sign. The real one is atoi in <stdlib.h>.`,
+links:[R('atoi','string/byte/atoi'),R('isdigit','string/byte/isdigit')]},
+
+{id:'kr-invert',krx:'Exercise 2-7, page 47',t:'Flipping bits',f:'invert.c',mode:'tests',
+tests:[{expr:'invert(0, 3, 2)',label:'invert(0, 3, 2): bits 3..2 on',want:'12'},{expr:'invert(255, 7, 4)',label:'invert(255, 7, 4)',want:'15'},{expr:'invert(5, 0, 1)',label:'invert(5, 0, 1)',want:'4'},{expr:'invert(10, 3, 4)',label:'invert(10, 3, 4)',want:'5'}],
+task:String.raw`Bits are numbered from the right, starting at 0.
+The book's getbits pulls out n bits that end at position p:
+
+    (x >> (p + 1 - n)) & ~(~0 << n)
+
+~(~0 << n) is a "mask" of n ones: for n = 3 it's 111.
+
+^ (xor) flips bits: a bit XOR 1 flips, a bit XOR 0 stays.
+
+Your job: finish invert. Flip the n bits of x that end at
+position p, and leave the others alone.
+Hint: make the mask of n ones, shift it left by p + 1 - n,
+then XOR it with x.`,
+start:String.raw`unsigned invert(unsigned x, int p, int n) {
+    // your code here
+}
+`,
+more:String.raw`The three bit tools:
+    x & mask    keeps only the bits in the mask (turns others off)
+    x | mask    turns the mask's bits on
+    x ^ mask    flips the mask's bits
+
+Exercise 2-6 does setbits and 2-8 does rightrot: good extra practice.`,
+links:[R('bitwise operators','language/operator_arithmetic')]},
+
+{id:'kr-escape',krx:'Exercise 3-2, page 56',t:'switch: escape',f:'escape.c',mode:'tests',
+tests:[{code:'char out[50]; escape(out, "a\\tb\\n");',expr:'out',type:'str',label:'tab and newline become \\t and \\n',want:'a\\tb\\n'},{code:'char out[50]; escape(out, "plain");',expr:'out',type:'str',label:'plain text is unchanged',want:'plain'},{code:'char out[50]; escape(out, "\\t\\t");',expr:'out',type:'str',label:'two tabs',want:'\\t\\t'}],
+task:String.raw`switch picks one of many cases:
+
+    switch (c) {
+    case '\n':
+        ...
+        break;
+    default:
+        ...
+        break;
+    }
+
+Your job: finish escape. Copy t into s, but turn each
+newline into the two characters \ and n, and each tab
+into \ and t. Everything else is copied as is.
+End s with '\0'.
+
+(In C, a single backslash char is written '\\'.)`,
+start:String.raw`void escape(char *s, const char *t) {
+    int i, j = 0;
+    for (i = 0; t[i] != '\0'; i++) {
+        // your code here
+    }
+    s[j] = '\0';
+}
+`,
+more:String.raw`Without break, a case "falls through" into the next one.
+The book counts that as a mixed blessing: handy for several cases
+that share code, easy to get wrong otherwise.
+
+The book's own example counts digits, white space and other
+characters with a switch (page 54).`,
+links:[R('switch','language/switch'),R('escape sequences','language/escape')]},
+
+{id:'kr-expand',krx:'Exercise 3-3, page 58',t:'Loops: expand a-z',f:'expand.c',mode:'tests',
+tests:[{code:'char out[100]; expand("a-e", out);',expr:'out',type:'str',want:'abcde',label:'expand("a-e")'},{code:'char out[100]; expand("a-c0-3", out);',expr:'out',type:'str',want:'abc0123',label:'expand("a-c0-3")'},{code:'char out[100]; expand("-a-c", out);',expr:'out',type:'str',want:'-abc',label:'a leading - is kept'},{code:'char out[100]; expand("x-", out);',expr:'out',type:'str',want:'x-',label:'a trailing - is kept'}],
+task:String.raw`Your job: finish expand. Copy s1 into s2, but turn
+shorthand like a-e into abcde.
+
+A - is expanded only when it has a character on both sides
+and the left one is smaller (like a-e or 0-9).
+Any other - is copied as is.
+
+Hint: when you find such a -, add the characters BETWEEN
+the two ends. The ends themselves get copied as normal chars.`,
+start:String.raw`void expand(const char *s1, char *s2) {
+    int i, j = 0;
+    // your code here
+    s2[j] = '\0';
+}
+`,
+more:String.raw`Letters and digits sit in order in the character set, so
+for (c = 'b'; c < 'e'; c++) visits b, c, d.
+
+Section 3.5 also has the shell sort and a reverse that uses the
+comma operator. (This pad's runner can't read a comma inside a
+for loop's ( ), so set two variables before the loop instead.)`,
+links:[R('for loop','language/for')]},
+
+{id:'kr-itob',krx:'Exercise 3-5, page 59',t:'do-while: itob',f:'itob.c',mode:'tests',
+tests:[{code:'char s[40]; itob(255, s, 16);',expr:'s',type:'str',want:'ff',label:'itob(255, s, 16)'},{code:'char s[40]; itob(5, s, 2);',expr:'s',type:'str',want:'101',label:'itob(5, s, 2)'},{code:'char s[40]; itob(0, s, 10);',expr:'s',type:'str',want:'0',label:'itob(0, s, 10)'},{code:'char s[40]; itob(-42, s, 10);',expr:'s',type:'str',want:'-42',label:'itob(-42, s, 10)'}],
+task:String.raw`The book's itoa turns a number into text. It uses do-while,
+because even 0 must make one digit:
+
+    do {
+        s[i++] = n % 10 + '0';   // last digit
+    } while ((n /= 10) > 0);     // drop it
+
+The digits come out backwards, so it calls reverse at the end.
+
+Your job: finish itob, which works in any base b (2 to 16).
+Digits past 9 are a, b, c, d, e, f.
+Handle negative n like itoa: remember the sign, work with -n,
+and add '-' before reversing.`,
+start:String.raw`#include <string.h>
+
+void reverse(char *s) {
+    int i = 0, j = strlen(s) - 1;
+    while (i < j) {
+        char t = s[i];
+        s[i] = s[j];
+        s[j] = t;
+        i++;
+        j--;
+    }
+}
+
+void itob(int n, char *s, int b) {
+    int i = 0, sign = n;
+    // your code here
+}
+`,
+more:String.raw`n /= 10 is short for n = n / 10. The book loves these
+"assignment operators": +=, -=, *=, /=, %=, <<=, &= and friends.
+
+Exercise 3-4: on most machines, the most negative int has no
+positive twin, so -n overflows. Good puzzle once this passes.`,
+links:[R('do-while loop','language/do')]},
+
+{id:'trim',t:'break: trim',f:'trim.c',mode:'tests',
+tests:[{code:'char w[] = "hi  \\t\\n"; int n = trim(w);',expr:'n',label:'trim("hi  \\t\\n") gives length',want:'2'},{code:'char w[] = "hi  \\t\\n"; trim(w);',expr:'w',type:'str',label:'and the text is',want:'hi'},{code:'char w[] = "   ";',expr:'trim(w)',label:'all blanks',want:'0'},{code:'char w[] = "ok";',expr:'trim(w)',label:'nothing to trim',want:'2'}],
+task:String.raw`break leaves a loop right away.
+continue skips to the next round.
+
+Your job: finish trim. Remove blanks, tabs and newlines
+from the END of s, and give back the new length.
+
+Hint: walk n backwards from the last character.
+As soon as you find a char that isn't a blank, tab or
+newline, break. Then put '\0' just after it.`,
+start:String.raw`#include <string.h>
+
+int trim(char *s) {
+    int n;
+    for (n = strlen(s) - 1; n >= 0; n--) {
+        // your code here
+    }
+    s[n + 1] = '\0';
+    return n + 1;
+}
+`,
+more:String.raw`Section 3.8 covers goto. The book says it's almost never needed,
+except to jump out of several loops at once.
+(This pad's runner can't jump backward with goto anyway.)`,
+links:[R('break','language/break'),R('continue','language/continue')]},
+
+{id:'atof',t:'Returning a double: atof',f:'atof.c',mode:'tests',
+tests:[{expr:'my_atof("3.25")',type:'dbl',want:'3.25'},{expr:'my_atof("-0.5")',type:'dbl',want:'-0.5'},{expr:'my_atof("42")',type:'dbl',want:'42'},{expr:'my_atof("+7.125")',type:'dbl',want:'7.125'}],
+task:String.raw`A function can give back a double, not just an int.
+
+Your job: finish my_atof. Turn text like "-3.25" into a double:
+    1. remember a + or - sign, if there is one
+    2. read digits:            val = 10.0 * val + digit
+    3. if there's a '.', skip it, then for each digit:
+                               val = 10.0 * val + digit
+                               power = power * 10
+    4. give back sign * val / power`,
+start:String.raw`double my_atof(const char *s) {
+    double val = 0.0, power = 1.0;
+    int i = 0, sign = 1;
+    // your code here
+}
+`,
+more:String.raw`In old C, a function you hadn't declared was assumed to return int.
+Calling atof without its declaration gave nonsense. That's why
+the book stresses declaring functions (or including the header)
+before using them.
+
+Exercise 4-2 adds scientific notation like 123.45e-6.`,
+links:[R('atof','string/byte/atof'),R('function declarations','language/function_declaration')]},
+
+{id:'rpn',t:'A stack calculator',f:'calc.c',mode:'tests',
+tests:[{expr:'eval_rpn("3 4 +")',type:'dbl',want:'7'},{expr:'eval_rpn("1 2 - 4 5 + *")',type:'dbl',label:'(1 - 2) * (4 + 5)',want:'-9'},{expr:'eval_rpn("6 4 /")',type:'dbl',want:'1.5'},{expr:'eval_rpn("2 3 4 * +")',type:'dbl',label:'2 + 3 * 4',want:'14'}],
+task:String.raw`The book builds a calculator for "reverse Polish" notation:
+the numbers come first, then the operator.
+    (1 - 2) * (4 + 5)   is written   1 2 - 4 5 + *
+
+It uses a stack kept in EXTERNAL variables, so push and pop
+share it. (They're done for you below.)
+    a number:     push it
+    an operator:  pop two, do the math, push the answer
+At the end, pop the result.
+
+Your job: finish eval_rpn. Numbers are whole and separated by
+blanks. Careful with - and /: the first one popped is the RIGHT side.`,
+start:String.raw`#define MAXVAL 100
+
+int sp = 0;
+double val[MAXVAL];
+
+void push(double f) {
+    if (sp < MAXVAL)
+        val[sp++] = f;
+}
+
+double pop(void) {
+    if (sp > 0)
+        return val[--sp];
+    return 0.0;
+}
+
+double eval_rpn(const char *s) {
+    int i = 0;
+    double op2;
+    sp = 0;
+    // your code here
+    return pop();
+}
+`,
+more:String.raw`No ( ) are ever needed in reverse Polish: the order says it all.
+Old HP calculators worked this way.
+
+The book splits its calculator over several files (sections 4.3 to 4.5)
+and shows how "static" can hide sp and val from the other files.`,
+links:[R('storage duration','language/storage_duration')]},
+
+{id:'static',t:'static variables',f:'ids.c',mode:'tests',
+tests:[{code:'int a = next_id(); int b = next_id(); int c = next_id();',expr:'a * 100 + b * 10 + c',label:'three calls give 1, 2, 3',want:'123'},{code:'int d = next_id();',expr:'d',label:'the next call remembers',want:'4'}],
+task:String.raw`A normal local variable is made fresh every call.
+A STATIC local variable is made once, and keeps its value
+between calls:
+
+    static int n = 0;
+
+Your job: finish next_id. The first call gives 1,
+the next gives 2, then 3, and so on.`,
+start:String.raw`int next_id(void) {
+    // your code here
+}
+`,
+more:String.raw`static means two different things in C:
+    inside a function:  "keep this between calls"
+    outside functions:  "only this file can see this name"
+The book's calculator uses the second kind to hide its stack.`,
+links:[R('static storage','language/storage_duration')]},
+
+{id:'kr-ex4-13',krx:'Exercise 4-13, page 79',t:'Recursion',f:'rreverse.c',mode:'tests',
+tests:[{code:'char w[] = "hello"; reverse(w);',expr:'w',type:'str',label:'reverse("hello")',want:'olleh'},{code:'char w[] = "ab"; reverse(w);',expr:'w',type:'str',label:'reverse("ab")',want:'ba'},{code:'char w[] = "racecar!"; reverse(w);',expr:'w',type:'str',label:'reverse("racecar!")',want:'!racecar'}],
+task:String.raw`A function can call itself. That's recursion.
+Each call needs a smaller job, and a point where it stops.
+
+Reversing a string, recursively:
+    swap the two ends,
+    then reverse what's between them.
+    Stop when i >= j.
+
+Your job: finish reverse_range so it does exactly that.
+reverse() is done for you: it calls reverse_range on the whole string.`,
+start:String.raw`#include <string.h>
+
+void reverse_range(char *s, int i, int j) {
+    // your code here
+}
+
+void reverse(char *s) {
+    reverse_range(s, 0, strlen(s) - 1);
+}
+`,
+more:String.raw`The book's example is quicksort (page 78): pick a middle value,
+put smaller ones left and bigger ones right, then sort each side
+the same way.
+
+Every call gets its own copies of i and j, kept on the stack.
+That's how each call remembers where it was.
+
+(This pad's runner runs out of room if a function calls itself
+inside ? :. Use if/else for recursion here.)`,
+links:[R('function calls','language/operator_other')]},
+
+{id:'macros',t:'Macros',f:'macros.c',mode:'tests',
+tests:[{expr:'SQUARE(3)',want:'9'},{expr:'SQUARE(1 + 2)',label:'SQUARE(1 + 2)',want:'9'},{expr:'100 / SQUARE(5)',label:'100 / SQUARE(5)',want:'4'},{expr:'MAX(4, 9)',want:'9'},{expr:'MAX(9, 4) + 1',label:'MAX(9, 4) + 1',want:'10'}],
+task:String.raw`#define can take arguments. It's still just text swapping:
+
+    #define SQUARE(x) x * x
+
+SQUARE(1 + 2) becomes 1 + 2 * 1 + 2, which is 5, not 9!
+
+Your job:
+    1. Fix SQUARE with ( ) so every test works.
+       Put ( ) around each x, AND around the whole thing.
+    2. Write MAX(a, b), giving the bigger one.
+       Use ? : and plenty of ( ).`,
+start:String.raw`#define SQUARE(x) x * x
+
+// your MAX here
+`,
+more:String.raw`Another trap: MAX(i++, j++) adds to the bigger one twice,
+because the text appears twice. Functions don't have that problem.
+
+#include is the preprocessor too: it pastes a whole file in.
+#if, #ifdef and #endif let you leave code out (section 4.11.3).`,
+links:[R('#define with arguments','preprocessor/replace'),R('the preprocessor','preprocessor')]},
+
+{id:'kr-strcat',krx:'Exercise 5-3, page 96',t:'strcat with pointers',f:'strcat.c',mode:'tests',
+tests:[{code:'char b[20] = "snek"; my_strcat(b, "lang");',expr:'b',type:'str',label:'"snek" + "lang"',want:'sneklang'},{code:'char b[20] = ""; my_strcat(b, "hi");',expr:'b',type:'str',label:'"" + "hi"',want:'hi'},{code:'char b[20] = "ok"; my_strcat(b, "");',expr:'b',type:'str',label:'"ok" + ""',want:'ok'}],
+task:String.raw`Chapter 5 rewrites string functions with pointers
+instead of [i]. The book's strcpy:
+
+    while ((*s = *t) != '\0') {
+        s++;
+        t++;
+    }
+
+Your job: finish my_strcat, using pointers only.
+Add t to the end of s.
+    1. move s forward until *s is '\0'
+    2. copy t there, like strcpy, including its '\0'`,
+start:String.raw`void my_strcat(char *s, const char *t) {
+    // your code here
+}
+`,
+more:String.raw`The book squeezes strcpy down to:
+    while (*s++ = *t++)
+        ;
+*s++ means "use *s, then move s on". The loop stops after
+copying the '\0', because its value is 0 (false).
+
+strcat trusts that s has room. If not, it writes past the end.
+strncat (Exercise 5-5) takes a limit.`,
+links:[R('strcat','string/byte/strcat'),R('pointer arithmetic','language/operator_arithmetic')]},
+
+{id:'kr-dayofyear',krx:'Exercise 5-8, page 101',t:'Two-dimensional arrays',f:'date.c',mode:'tests',
+tests:[{expr:'day_of_year(2023, 3, 1)',label:'March 1st, 2023',want:'60'},{expr:'day_of_year(1988, 3, 1)',label:'March 1st, 1988 (a leap year)',want:'61'},{expr:'day_of_year(2024, 12, 31)',label:'Dec 31st, 2024',want:'366'},{expr:'day_of_year(2023, 13, 1)',label:'month 13 is an error',want:'-1'},{expr:'day_of_year(2023, 2, 30)',label:'Feb 30th is an error',want:'-1'}],
+task:String.raw`A 2D array is an array of arrays:
+    daytab[0][m]   days in month m, normal year
+    daytab[1][m]   days in month m, leap year
+(Slot 0 is unused, so months can be 1 to 12.)
+
+Your job: finish day_of_year. March 1st is day 60
+(31 + 28 + 1). Add up the months before, then the day.
+
+Exercise 5-8 adds checking: give back -1 for a month that
+isn't 1 to 12, or a day that isn't 1 to that month's length.`,
+start:String.raw`static int daytab[2][13] = {
+    {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31},
+    {0, 31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
+};
+
+int day_of_year(int year, int month, int day) {
+    int i, leap;
+    leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    // your code here
+}
+`,
+more:String.raw`leap is 0 or 1, so daytab[leap] picks the right row. Neat trick.
+
+In memory, a 2D array is one long row: daytab[1][0] sits right after
+daytab[0][12]. When you pass one to a function, the number of
+columns must be given: f(int daytab[][13]).`,
+links:[R('arrays (multidimensional)','language/array')]},
+
+{id:'monthname',t:'Arrays of pointers',f:'months.c',mode:'tests',
+tests:[{expr:'month_name(1)',type:'str',want:'January'},{expr:'month_name(12)',type:'str',want:'December'},{expr:'month_name(0)',type:'str',want:'Illegal month'},{expr:'month_name(13)',type:'str',want:'Illegal month'}],
+task:String.raw`An array can hold pointers to strings:
+
+    static char *name[] = { "Illegal month", "January", ... };
+
+name[1] is "January". Each string can be a different length:
+the array only holds their addresses.
+
+Your job: finish month_name. Fill in all twelve months,
+and give back name[0] if n isn't 1 to 12.`,
+start:String.raw`char *month_name(int n) {
+    static char *name[] = {
+        "Illegal month",
+        "January", "February", "March"
+        // the rest here
+    };
+    // your code here
+}
+`,
+more:String.raw`static here means the array is made once, not on every call.
+Since the function hands back a pointer into it, it must still
+exist after the function returns.
+
+Compare with char a[2][15]: a real 2D array, where every row
+takes 15 chars, even "May".`,
+links:[R('array initialization','language/array_initialization')]},
+
+{id:'echo',t:'Command-line arguments',f:'echo.c',mode:'output',args:['hello,','world'],expect:'hello, world\n',
+task:String.raw`When you run a program, you can type words after its name:
+    echo hello, world
+
+main gets them:
+    argc   how many words, counting the program's name
+    argv   an array of the words, as strings
+So here argc is 3, argv[0] is "echo", argv[1] is "hello,",
+and argv[2] is "world".
+
+The pad runs your program as:  echo hello, world
+
+Your job: write echo. Print argv[1] up to the last one,
+with a blank between them (not after the last), then \n.`,
+start:String.raw`#include <stdio.h>
+
+int main(int argc, char *argv[]) {
+    // your code here
+
+    return 0;
+}
+`,
+more:String.raw`argv[argc] is always NULL, so you can also loop until you hit it.
+
+The book's second echo uses pointers: while (--argc > 0)
+printf("%s%s", *++argv, (argc > 1) ? " " : "");
+Read it slowly: it's a good pointer workout.`,
+links:[R('main and its arguments','language/main_function')]},
+
+{id:'funcptr',t:'Pointers to functions',f:'apply.c',mode:'claude',
+task:String.raw`A function has an address too, and you can pass it around:
+
+    int (*f)(int, int);     // f points to a function
+    f = add;
+    f(2, 3);                // calls add
+
+The book's sort takes a compare function, so the same sort can
+order numbers or text.
+
+This pad's runner can't handle function pointers, so for this one
+Claude reads and checks your code. Tap Run to send it.
+
+Your job: write
+    int add(int a, int b)
+    int mul(int a, int b)
+    int fold(int *v, int n, int start, int (*op)(int, int))
+fold walks v, doing  start = op(start, v[i])  each time.
+So fold(v, n, 0, add) is the sum and fold(v, n, 1, mul) the product.`,
+start:String.raw`int add(int a, int b) {
+    // your code here
+}
+
+int mul(int a, int b) {
+    // your code here
+}
+
+int fold(int *v, int n, int start, int (*op)(int, int)) {
+    // your code here
+}
+`,
+more:String.raw`Reading int (*op)(int, int): op is a pointer to a function that
+takes two ints and gives back an int. The ( ) around *op matter:
+int *op(int, int) would be a function returning an int pointer.
+
+qsort in <stdlib.h> works this way, and section 5.12 explains how
+to read even scarier declarations.`,
+links:[R('function pointers','language/pointer'),R('qsort','algorithm/qsort')]},
+
+{id:'ptinrect',t:'Structures and functions',f:'rect.c',mode:'tests',
+tests:[{code:'struct rect r; r.pt1.x = 0; r.pt1.y = 0; r.pt2.x = 10; r.pt2.y = 5; struct point p; p.x = 3; p.y = 2;',expr:'ptinrect(p, r)',label:'(3, 2) in 0,0 to 10,5',want:'1'},{code:'struct rect r; r.pt1.x = 0; r.pt1.y = 0; r.pt2.x = 10; r.pt2.y = 5; struct point p; p.x = 10; p.y = 2;',expr:'ptinrect(p, r)',label:'(10, 2): the far edge is outside',want:'0'},{code:'struct rect r; r.pt1.x = 0; r.pt1.y = 0; r.pt2.x = 10; r.pt2.y = 5; struct point p; p.x = 0; p.y = 0;',expr:'ptinrect(p, r)',label:'(0, 0): the near corner is inside',want:'1'},{code:'struct rect r; r.pt1.x = 0; r.pt1.y = 0; r.pt2.x = 10; r.pt2.y = 5; struct point p; p.x = 4; p.y = -1;',expr:'ptinrect(p, r)',label:'(4, -1)',want:'0'}],
+task:String.raw`Structs can hold structs. The book's rectangle is
+two corner points:
+
+    struct point { int x; int y; };
+    struct rect  { struct point pt1; struct point pt2; };
+
+r.pt1.x is the x of the first corner.
+
+Your job: finish ptinrect, the book's way:
+give back 1 if p is inside r, 0 if not.
+Inside means  pt1 <= p < pt2  for both x and y
+(so the near edges count, the far edges don't).`,
+start:String.raw`struct point {
+    int x;
+    int y;
+};
+
+struct rect {
+    struct point pt1;
+    struct point pt2;
+};
+
+int ptinrect(struct point p, struct rect r) {
+    // your code here
+}
+`,
+more:String.raw`"Near edge in, far edge out" is a common habit: two rectangles
+that touch then never both claim the same point.
+
+The book also writes makepoint and addpoint, which take and
+return whole structs. That works, but copies everything.`,
+links:[R('struct','language/struct')]},
+
+{id:'keytab',t:'Arrays of structures',f:'keys.c',mode:'tests',
+tests:[{code:'setup();',expr:'binsearch_word("char", keytab, NKEYS)',want:'3'},{code:'setup();',expr:'binsearch_word("auto", keytab, NKEYS)',want:'0'},{code:'setup();',expr:'binsearch_word("while", keytab, NKEYS)',want:'5'},{code:'setup();',expr:'binsearch_word("float", keytab, NKEYS)',want:'-1'}],
+task:String.raw`The book counts C keywords with an array of structs:
+
+    struct key {
+        char *word;
+        int count;
+    } keytab[NKEYS];
+
+The words are in alphabetical order, so you can binary-search.
+strcmp(a, b) compares text: less than 0 if a comes first,
+0 if the same, more than 0 if a comes after.
+
+Your job: finish binsearch_word. Give back the index of word
+in tab, or -1. (setup fills the table for the tests.)`,
+start:String.raw`#include <string.h>
+
+#define NKEYS 6
+
+struct key {
+    char *word;
+    int count;
+} keytab[NKEYS];
+
+void setup(void) {
+    keytab[0].word = "auto";
+    keytab[1].word = "break";
+    keytab[2].word = "case";
+    keytab[3].word = "char";
+    keytab[4].word = "int";
+    keytab[5].word = "while";
+}
+
+int binsearch_word(char *word, struct key tab[], int n) {
+    int low = 0, high = n - 1;
+    // your code here
+    return -1;
+}
+`,
+more:String.raw`The book fills keytab with { "auto", 0, "break", 0, ... } when it's
+made. (This pad's runner can't fill structs with { }, hence setup.)
+
+NKEYS can be worked out instead of typed:
+    sizeof keytab / sizeof keytab[0]
+That stays right when you add words.`,
+links:[R('strcmp','string/byte/strcmp'),R('sizeof','language/sizeof')]},
+
+{id:'kr-tree',t:'A binary tree',f:'tree.c',mode:'tests',
+tests:[{code:'struct tnode *r = NULL; r = addtree(r, "b"); r = addtree(r, "a"); r = addtree(r, "b");',expr:'r->count',label:'"b" twice: count',want:'2'},{code:'struct tnode *r = NULL; r = addtree(r, "b"); r = addtree(r, "a");',expr:'r->left->word',type:'str',label:'"a" goes left of "b"',want:'a'},{code:'struct tnode *r = NULL; r = addtree(r, "b"); r = addtree(r, "c");',expr:'r->right->word',type:'str',label:'"c" goes right of "b"',want:'c'},{code:'struct tnode *r = NULL; r = addtree(r, "m"); r = addtree(r, "d"); r = addtree(r, "a");',expr:'r->left->left->word',type:'str',label:'"a" ends up two steps left',want:'a'}],
+task:String.raw`A binary tree keeps words in order. Each node has a word,
+a count, and two children:
+    left:   words that come BEFORE this one
+    right:  words that come AFTER
+
+To add a word (the book's addtree, recursive):
+    no node here (p is NULL)?  make one: talloc, copy the word
+                               with strdup, count 1, no children
+    same word?                 count++
+    smaller?                   p->left  = addtree(p->left, w)
+    bigger?                    p->right = addtree(p->right, w)
+Give back p.`,
+start:String.raw`#include <stdlib.h>
+#include <string.h>
+
+struct tnode {
+    char *word;
+    int count;
+    struct tnode *left;
+    struct tnode *right;
+};
+
+struct tnode *talloc(void) {
+    return malloc(sizeof(struct tnode));
+}
+
+struct tnode *addtree(struct tnode *p, char *w) {
+    // your code here
+}
+`,
+more:String.raw`malloc (from <stdlib.h>) asks for memory that lasts until you free it.
+talloc wraps it for one tnode. strdup copies a string into
+fresh memory, so the node owns its own word.
+
+Printing a tree in order is three lines of recursion:
+left side, this node, right side (the book's treeprint).`,
+links:[R('malloc','memory/malloc'),R('strcmp','string/byte/strcmp')]},
+
+{id:'hash',t:'Hashing',f:'hash.c',mode:'tests',
+tests:[{expr:'hash("a")',want:'97'},{expr:'hash("ab")',want:'75'},{expr:'hash("cat")',want:'90'},{expr:'hash("hello")',want:'17'}],
+task:String.raw`To find a name fast, the book turns it into a number
+(a "hash") and uses it as an array index.
+
+The book's hash: start with 0, and for each character c:
+    hashval = c + 31 * hashval
+Then give back hashval % HASHSIZE.
+
+Your job: finish hash.`,
+start:String.raw`#define HASHSIZE 101
+
+unsigned hash(const char *s) {
+    unsigned hashval = 0;
+    // your code here
+}
+`,
+more:String.raw`Different names can land on the same number. The book keeps a short
+linked list in each slot, so lookup walks just that list.
+
+hashval is unsigned so that when it gets huge and wraps around,
+it stays positive and % gives a good index.
+
+101 is prime, which spreads names out more evenly.`,
+links:[R('unsigned arithmetic','language/operator_arithmetic')]},
+
+{id:'kr-ex7-1',krx:'Exercise 7-1, page 137',t:'Shouting input',f:'upper.c',mode:'output',input:'Hello, C!\nbye\n',expect:'HELLO, C!\nBYE\n',
+task:String.raw`<ctype.h> has small helpers for characters:
+    isupper(c)  islower(c)  isdigit(c)  isspace(c)
+    toupper(c)  tolower(c)
+
+Your job: copy the input to the output, turning every
+lowercase letter into a capital with toupper.
+(toupper leaves anything that isn't a lowercase letter alone.)`,
+start:String.raw`#include <stdio.h>
+#include <ctype.h>
+
+int main(void) {
+    int c;
+
+    // your code here
+
+    return 0;
+}
+`,
+more:String.raw`The book's exercise picks upper or lower by the program's NAME,
+argv[0]. On UNIX you'd make two names for one program.
+
+Programs that read input and write output can be chained:
+    prog1 | prog2
+sends prog1's output into prog2's input. That's section 7.1.`,
+links:[R('toupper','string/byte/toupper'),R('ctype.h','string/byte')]},
+
+{id:'printf-fields',t:'printf in depth',f:'table.c',mode:'output',expect:'apple    3\nkiwi    12\nfig    100\n',
+task:String.raw`printf can pad values into columns:
+    %4d    an int, at least 4 wide, lined up on the right
+    %-6s   a string, at least 6 wide, lined up on the LEFT
+
+Your job: print the three rows so they line up exactly:
+
+    apple    3
+    kiwi    12
+    fig    100
+
+Use one printf in the loop: the name with %-6s,
+then the count with %4d, then \n.`,
+start:String.raw`#include <stdio.h>
+
+int main(void) {
+    char *names[] = { "apple", "kiwi", "fig" };
+    int counts[] = { 3, 12, 100 };
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        // your printf here
+    }
+    return 0;
+}
+`,
+more:String.raw`More from the book's table on page 137:
+    %.2s     only the first 2 characters
+    %x %o    hex and octal
+    %e %g    numbers in scientific form
+    %%       a real % sign
+
+sprintf works like printf but writes into a string instead.`,
+links:[R('printf','io/fprintf')]},
+
+{id:'sscanf',t:'Reading with sscanf',f:'date2.c',mode:'tests',
+tests:[{code:'int d, y; char m[20]; int n = parse_date("25 Dec 1988", &d, m, &y);',expr:'n',label:'it found 3 things',want:'3'},{code:'int d, y; char m[20]; parse_date("25 Dec 1988", &d, m, &y);',expr:'d',label:'day',want:'25'},{code:'int d, y; char m[20]; parse_date("25 Dec 1988", &d, m, &y);',expr:'m',type:'str',label:'month',want:'Dec'},{code:'int d, y; char m[20]; parse_date("4 July 1776", &d, m, &y);',expr:'y',label:'year',want:'1776'}],
+task:String.raw`scanf is printf backwards: it READS values using a format.
+sscanf reads from a string instead of the input:
+
+    sscanf(line, "%d %s %d", &day, monthname, &year);
+
+It needs ADDRESSES, so it can store into your variables.
+(monthname is an array, which is already an address.)
+It gives back how many things it filled in.
+
+Your job: finish parse_date with one sscanf, and give back
+what sscanf gives back.`,
+start:String.raw`#include <stdio.h>
+
+int parse_date(const char *s, int *day, char *month, int *year) {
+    // your code here
+}
+`,
+more:String.raw`Forgetting the & is the classic scanf bug: scanf("%d", n)
+hands over n's value as if it were an address, and writes who
+knows where.
+
+The book's example reads dates in two layouts by trying sscanf
+with one format, then another (page 141).`,
+links:[R('scanf and sscanf','io/fscanf')]},
+
+{id:'filecopy',t:'Files',f:'cat.c',mode:'claude',
+task:String.raw`Real programs read files:
+    FILE *fp = fopen("notes.txt", "r");   // NULL if it failed
+    c = getc(fp);                         // like getchar, from fp
+    putc(c, stdout);                      // like putchar
+    fclose(fp);
+
+This pad can't open files, so Claude checks this one.
+Tap Run to send it.
+
+Your job: write the book's cat:
+    filecopy(ifp, ofp) copies one file to another with getc/putc.
+    main opens each file named in argv, copies it to stdout,
+    and closes it. If a file won't open, print an error to stderr
+    with fprintf, and return 1.`,
+start:String.raw`#include <stdio.h>
+
+void filecopy(FILE *ifp, FILE *ofp) {
+    // your code here
+}
+
+int main(int argc, char *argv[]) {
+    // your code here
+    return 0;
+}
+`,
+more:String.raw`stdin, stdout and stderr are three files every program gets for free.
+Errors go to stderr so they still show when stdout is sent
+into another program or a file (section 7.6).
+
+Always check what fopen gives back. A missing file is normal,
+not a reason to crash.`,
+links:[R('fopen','io/fopen'),R('getc','io/fgetc')]}
+];
+
+const LIB_={};OLD_.forEach(c=>c.lessons.forEach(L=>LIB_[L.id]=L));NEW_.forEach(L=>LIB_[L.id]=L);
+const PLAN=[
+['1',[['1.1','hello'],['1.2','vars'],['1.2','average'],['1.2','kr-table'],['1.3','sumto'],['1.4','kr-ex1-5'],['1.5','copy'],['1.5','kr-ex1-8'],['1.5','kr-ex1-9'],['1.5','kr-ex1-12'],['1.6','kr-ex1-13'],['1.7','kr-ex1-15'],['1.9','strlen'],['1.9','kr-reverse'],['1.10','extern']]],
+['2',[['2.2','kr-ex2-1'],['2.5','leap'],['2.7','atoi'],['2.7','shout'],['2.7','kr-htoi'],['2.8','kr-squeeze'],['2.8','kr-any'],['2.9','kr-invert'],['2.10','kr-bitcount'],['2.11','kr-lower']]],
+['3',[['3.3','grade'],['3.3','kr-binsearch'],['3.4','lightname'],['3.4','nextlight'],['3.4','kr-escape'],['3.5','kr-expand'],['3.6','digits'],['3.6','kr-itob'],['3.7','trim']]],
+['4',[['4.1','kr-strrindex'],['4.2','atof'],['4.3','rpn'],['4.6','static'],['4.10','kr-ex4-13'],['4.11','macros']]],
+['5',[['5.1','addten'],['5.2','swap'],['5.3','arrays'],['5.5','kr-strcat'],['5.5','kr-strend'],['5.6','ptrptr'],['5.7','kr-dayofyear'],['5.8','monthname'],['5.10','echo'],['5.11','funcptr']]],
+['6',[['6.1','coord'],['6.2','ptinrect'],['6.3','keytab'],['6.4','arrow'],['6.5','list'],['6.5','kr-tree'],['6.5','copystr'],['6.6','hash'],['6.7','typedef'],['6.8','number']]],
+['7',[['7.1','kr-ex7-1'],['7.2','printf-fields'],['7.4','sscanf'],['7.5','filecopy'],['7.8.5','range'],['7.8.5','grow'],['7.8.5','voidptr']]],
+['8',[['8.7','kr-calloc']]],
+['+',[['','push'],['','pop'],['','newobj'],['','objadd'],['','refcount'],['','mark'],['','sweep']]]
+];
+const COURSE=PLAN.map(([n,items])=>({ch:n==='+'?'Beyond the book: memory management':n+' · '+CHAPTERS[n],book:n,lessons:items.map(([sec,id])=>{
+  const L=LIB_[id];if(!L)throw new Error('missing lesson '+id);
+  L.sec=sec;
+  if(sec){const main=[sec,SEC[sec][0],SEC[sec][1]];L.kr=[main].concat((L.kr||[]).filter(k=>k[0]!==sec))}
+  if(n==='+'&&!(L.links||[]).some(l=>l[1]===BOOT))L.links=(L.links||[]).concat([BD]);
+  return L})}));
+
+/* picoc gaps, patched without changing what the code means:
+   "x[]" inputs become "*x", bool -> int, long long -> long, const dropped,
+   "extern" variable declarations dropped (everything is in one file),
+   "static" dropped from arrays of strings (picoc loses their contents),
+   and a ";" after each function body (picoc needs it after a typedef'd return type) */
+function prep(src){
+  src=src.split('\n').map(l=>{
+    if(/^\s*#\s*include\s*"/.test(l)||/^\s*#\s*include\s*<stdbool\.h>/.test(l))return '';
+    if(/^\s*#/.test(l))return l;
+    if(/^\s*extern\s+[^(]*;\s*$/.test(l))return '';
+    return l.replace(/(\b[A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*\[\s*\](?=\s*[,)])/g,'$1 *$2')
+            .replace(/\blong\s+long\b/g,'long').replace(/\bbool\b/g,'int').replace(/\btrue\b/g,'1').replace(/\bfalse\b/g,'0')
+            .replace(/\bconst\s+/g,'').replace(/\bstatic\s+(?=[^;=]*\*[^;=]*\[[^;=]*\]\s*=)/,'');
+  }).join('\n');
+  let out='',depth=0,fn=false,last='';
+  for(let i=0;i<src.length;i++){
+    const c=src[i],n=src[i+1];
+    if(c==='/'&&n==='/'){const e=src.indexOf('\n',i);const j=e<0?src.length:e;out+=src.slice(i,j);i=j-1;continue}
+    if(c==='/'&&n==='*'){const e=src.indexOf('*/',i+2);const j=e<0?src.length:e+2;out+=src.slice(i,j);i=j-1;continue}
+    if(c==='"'||c==="'"){let j=i+1;while(j<src.length&&src[j]!==c&&src[j]!=='\n'){if(src[j]==='\\')j++;j++}out+=src.slice(i,j+1);i=j;last=c;continue}
+    out+=c;
+    if(c==='{'){if(depth===0)fn=last===')';depth++}
+    else if(c==='}'){depth--;if(depth===0&&fn){out+=';';fn=false}}
+    if(!/\s/.test(c))last=c;
+  }
+  return out;
+}
+/* text a lesson feeds to getchar(): one extra line in front of the code */
+function feed(src,input){
+  if(input==null)return {src,shift:0};
+  const lit=JSON.stringify(String(input)).replace(/\\u00([0-9a-f]{2})/gi,'\\x$1');
+  return {src:'char *in_ = '+lit+'; int ip_ = 0; int gc_(void) { if (in_[ip_] == 0) return -1; return in_[ip_++]; }\n'+src.replace(/\bgetchar\s*\(\s*\)/g,'gc_()'),shift:1};
+}
+/* a whole program: its main becomes user_main, called with the lesson's command-line words */
+function wrapMain(user,args){
+  const m=user.match(/(^|\n)([ \t]*)(?:int[ \t]+|void[ \t]+)?main[ \t]*\(([^)]*)\)/);
+  if(!m)return null;
+  const params=m[3].trim(),takes=params&&params!=='void';
+  /* user_main is void, so main may end with or without "return 0;" as the book's does */
+  let src=user.slice(0,m.index)+m[1]+m[2]+'void user_main('+(takes?params:'void')+')';
+  let rest=user.slice(m.index+m[0].length),i=rest.indexOf('{'),d=0,j=i;
+  if(i>=0)for(;j<rest.length;j++){const c=rest[j];
+    if(c==='"'||c==="'"){j++;while(j<rest.length&&rest[j]!==c){if(rest[j]==='\\')j++;j++}continue}
+    if(c==='{')d++;else if(c==='}'&&--d===0)break}
+  if(i>=0)rest=rest.slice(0,i)+rest.slice(i,j).replace(/\breturn\b[^;]*;/g,'return;')+rest.slice(j);
+  src+=rest;
+  let call='user_main();';
+  if(takes){const a=['prog'].concat(args||[]);call='char *av_['+(a.length+1)+']; '+a.map((w,i)=>'av_['+i+'] = '+JSON.stringify(String(w))+'; ').join('')+'av_['+a.length+'] = 0; user_main('+a.length+', av_);'}
+  return src+'\nint main(void) { '+call+' printf("@@END\\n"); return 0; }\n';
+}
+const FMT={int:['%d','(int)'],dbl:['%.6f','(double)'],str:['%s',''],chr:['%c','(char)']};
+function harness(tests){
+  let h='\n#include <stdio.h>\nint main(void) {\n';
+  tests.forEach((t,i)=>{const [f,c]=FMT[t.type||'int'];h+=`    { ${t.code||''} printf("@@T${i} ${f}\\n", ${c}(${t.expr})); }\n`});
+  return h+'    printf("@@END\\n");\n    return 0;\n}\n';
+}
+function same(t,got){
+  if(t.type==='dbl')return Math.abs(parseFloat(got)-parseFloat(t.want))<1e-4;
+  if(t.type==='str'||t.type==='chr')return got===String(t.want);
+  return parseInt(got,10)===parseInt(t.want,10);
+}
+/* builds the program the runner gets for a lesson, or {error} */
+function build(L,code){
+  const user=prep(code),mode=L.mode||'tests';
+  let body;
+  if(mode==='output'){body=wrapMain(user,L.args);if(!body)return{error:'nomain'}}
+  else body=user+'\n'+harness(L.tests||[]);
+  const f=feed(body,L.input);
+  return {src:f.src,shift:f.shift,nUser:code.split('\n').length};
+}
+
 const $=i=>document.getElementById(i);
 const ta=$('code'),gut=$('gut'),msg=$('msg'),term=$('term');
 const KEYS=['Tab','{','}','(',')',';','"',"'",'=','<','>','+','-','*','/','%','[',']','&','|','!','#','\\','_',',','.'];
 $('keys').innerHTML=KEYS.map(k=>`<button type="button" data-k="${k==='"'?'&quot;':k}">${k==='Tab'?'⇥':k.replace('&','&amp;').replace('<','&lt;').replace('>','&gt;')}</button>`).join('');
 
-let synced='',remoteVer=null,history=[];
-const store={get(){try{return JSON.parse(localStorage.getItem('cpad')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('cpad',JSON.stringify(v))}catch(e){}}};
+/* ---------- lessons index ---------- */
+const ALL=[],BYID={};
+COURSE.forEach((c,ci)=>c.lessons.forEach(L=>{L.chapter=c.ch;L.n=ALL.length+1;ALL.push(L);BYID[L.id]=L}));
+const slug=t=>String(t||'lesson').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'lesson';
 
+/* ---------- storage ---------- */
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let at=ls.get('cpad-at',null),done=new Set(ls.get('cpad-done',[])),claudeLesson=null,claudeNew=false;
+let synced='',remoteVer=null,history=[],lesson={};
+const claudeStore=()=>ls.get('cpad',null)||{code:'',synced:''};
+{const s=claudeStore();synced=s.synced||''}
+
+/* ---------- editor ---------- */
 const mir=$('mir'),hl=$('hl');
 const KW=new Set('if else for while do return break continue switch case default goto sizeof typedef struct union enum static const extern volatile inline register restrict true false NULL'.split(' '));
 const TY=new Set('int char double float void long short unsigned signed bool size_t int8_t int16_t int32_t int64_t uint8_t uint16_t uint32_t uint64_t uintptr_t FILE'.split(' '));
@@ -117,46 +2686,136 @@ function lines(){
   ta.style.height='auto';ta.style.height=ta.scrollHeight+'px';
   mir.style.width=ta.clientWidth+'px';
   hl.innerHTML=paint(ta.value);
-  const ls=ta.value.split('\n');
-  mir.replaceChildren(...ls.map(l=>{const d=document.createElement('div');d.textContent=l||' ';return d}));
+  const ls2=ta.value.split('\n');
+  mir.replaceChildren(...ls2.map(l=>{const d=document.createElement('div');d.textContent=l||' ';return d}));
   const hs=[...mir.children].map(d=>d.offsetHeight);
-  gut.replaceChildren(...ls.map((l,i)=>{const d=document.createElement('div');d.textContent=i+1;d.style.height=hs[i]+'px';return d}));
+  gut.replaceChildren(...ls2.map((l,i)=>{const d=document.createElement('div');d.textContent=i+1;d.style.height=hs[i]+'px';return d}));
 }
 const ro=new ResizeObserver(()=>lines());ro.observe(ta);
 function dirty(){return ta.value!==synced}
 function note(t){msg.textContent=t}
 function remember(){history.push(ta.value);if(history.length>100)history.shift()}
-function changed(){lines();store.set({code:ta.value,synced});note('')}
-
-function insert(t){
+function saveCode(){if(at==='claude')ls.set('cpad',{code:ta.value,synced});else ls.set('cpad-c-'+at,ta.value)}
+function changed(){lines();saveCode();note('')}
+function insert(t){remember();const a=ta.selectionStart,b=ta.selectionEnd;ta.setRangeText(t,a,b,'end');changed()}
+/* auto-close: { gives {}, " gives "", ' gives '' with the cursor in between */
+const PAIR={'{':'}','"':'"',"'":"'"};
+function put(t,caret){
   remember();
   const a=ta.selectionStart,b=ta.selectionEnd;
-  ta.setRangeText(t,a,b,'end');changed();
+  ta.setRangeText(t,a,b,'end');
+  if(caret!=null){const p=a+caret;ta.setSelectionRange(p,p)}
+  changed();
 }
-$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();const k=b.dataset.k;insert(k==='Tab'?'    ':k)});
-$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0){const k=b.dataset.k;insert(k==='Tab'?'    ':k)}});
-
+function typeChar(k){
+  const a=ta.selectionStart,b=ta.selectionEnd,v=ta.value,next=v[b]||'',prev=v[a-1]||'';
+  if(a===b&&(k==='}'||k==='"'||k==="'")&&next===k){ta.setSelectionRange(a+1,a+1);return true}
+  if(!PAIR[k])return false;
+  if(a!==b){put(k+v.slice(a,b)+PAIR[k]);return true}
+  if(/\w/.test(next))return false;
+  if(k!=='{'&&(/\w/.test(prev)||prev==='\\'))return false;
+  put(k+PAIR[k],1);return true;
+}
+function key(k){if(k==='Tab')insert('    ');else if(!typeChar(k))insert(k)}
+$('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();key(b.dataset.k)});
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)key(b.dataset.k)});
 ta.addEventListener('keydown',e=>{
   if(e.key==='Tab'){e.preventDefault();insert('    ')}
   else if(e.key==='Enter'){
     e.preventDefault();
     const before=ta.value.slice(0,ta.selectionStart);
     const cur=before.slice(before.lastIndexOf('\n')+1);
-    let ind=(cur.match(/^\s*/)||[''])[0];
-    if(/\{\s*$/.test(cur))ind+='    ';
-    insert('\n'+ind);
+    const ind=(cur.match(/^\s*/)||[''])[0];
+    if(/\{\s*$/.test(cur)){
+      if(ta.selectionStart===ta.selectionEnd&&ta.value[ta.selectionEnd]==='}')put('\n'+ind+'    \n'+ind,ind.length+5);
+      else insert('\n'+ind+'    ');
+    }else insert('\n'+ind);
   }
 });
-ta.addEventListener('beforeinput',()=>remember());
+ta.addEventListener('beforeinput',e=>{
+  if(e.isComposing){remember();return}
+  if(e.inputType==='insertText'&&e.data&&e.data.length===1&&typeChar(e.data)){e.preventDefault();return}
+  if(e.inputType==='deleteContentBackward'){
+    const a=ta.selectionStart,v=ta.value;
+    if(a===ta.selectionEnd&&a>0&&PAIR[v[a-1]]&&v[a]===PAIR[v[a-1]]){
+      e.preventDefault();remember();ta.setRangeText('',a-1,a+1,'end');changed();return;
+    }
+  }
+  remember();
+});
 ta.addEventListener('input',changed);
 $('undo').addEventListener('click',()=>{if(history.length){ta.value=history.pop();changed()}});
 
-const saved=store.get();
-if(saved){ta.value=saved.code||'';synced=saved.synced||''}
-lines();
+/* ---------- sidebar ---------- */
+function chanBtn(id,name,isDone,isNew){
+  const b=document.createElement('button');b.className='ch'+(isNew?' new':'');b.dataset.id=id;
+  b.setAttribute('aria-current',String(id===at));
+  const h=document.createElement('b');h.textContent='#';
+  const s=document.createElement('span');s.textContent=name;
+  b.append(h,s);
+  if(isDone){const e=document.createElement('em');e.textContent='✔';e.setAttribute('aria-label','done');b.append(e)}
+  return b;
+}
+function drawNav(){
+  const box=$('chans');box.replaceChildren();
+  const cat=t=>{const d=document.createElement('div');d.className='cat';d.textContent=t;box.append(d)};
+  cat('Chat with Claude');
+  box.append(chanBtn('claude',claudeLesson?slug(claudeLesson.title):'from-claude',false,claudeNew&&at!=='claude'));
+  COURSE.forEach(c=>{cat(c.ch);c.lessons.forEach(L=>box.append(chanBtn(L.id,slug(L.t),done.has(L.id),false)))});
+  const n=ALL.filter(L=>done.has(L.id)).length;
+  $('bar').style.width=(100*n/ALL.length)+'%';
+  $('count').textContent=n+' of '+ALL.length+' lessons done';
+}
+$('refs').replaceChildren(...REFS.map(([t,u])=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;return a}));
+$('chans').addEventListener('click',e=>{const b=e.target.closest('.ch');if(b)open(b.dataset.id)});
+const setDrawer=o=>{$('app').classList.toggle('open',o);$('menu').setAttribute('aria-expanded',String(o))};
+$('menu').addEventListener('click',()=>setDrawer(!$('app').classList.contains('open')));
+$('scrim').addEventListener('click',()=>setDrawer(false));
+addEventListener('keydown',e=>{if(e.key==='Escape')setDrawer(false)});
+
+/* ---------- lesson view ---------- */
+function linkList(L){
+  let ls2=Array.isArray(L.links)?L.links.map(x=>Array.isArray(x)?x:[x&&(x.t||x.title||x.label),x&&(x.u||x.url)]):[];
+  ls2=ls2.filter(([t,u])=>t&&/^https:\/\//.test(String(u)));
+  if(!ls2.length)ls2=[REFS[2],REFS[0]];
+  return ls2;
+}
+function show(){
+  const L=lesson,isC=at==='claude';
+  $('chan').textContent=isC?(claudeLesson?slug(claudeLesson.title):'from-claude'):slug(L.t);
+  $('file').textContent=L.file||L.f||'code.c';
+  $('title').textContent=isC?(L.title||'Code pad'):('Lesson '+L.n+': '+L.t);
+  $('where').textContent=isC?(claudeLesson?'Lesson from your chat with Claude':'Waiting for your lesson…'):((L.sec?'§'+L.sec+' '+SEC[L.sec][0]:L.chapter)+' · lesson '+L.n+' of '+ALL.length);
+  $('task').textContent=L.task||'';
+  $('more').textContent=L.more||'';$('moreBox').hidden=!L.more;$('moreBox').open=false;
+  $('links').replaceChildren(...linkList(L).map(([t,u])=>{const li=document.createElement('li'),a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';a.textContent=t;li.append(a);return li}));
+  const kr=(Array.isArray(L.kr)?L.kr:[]).filter(x=>Array.isArray(x)&&x.length>=2).map(([sec,ti,pg])=>{const li=document.createElement('li'),b=document.createElement('b');b.textContent='§'+sec;li.append(b,String(ti)+(pg?' · page '+pg:''));return li});
+  if(L.krx){const li=document.createElement('li'),b=document.createElement('b');b.textContent='Try';li.append(b,String(L.krx));kr.push(li)}
+  $('krl').replaceChildren(...kr);$('book').hidden=!kr.length;
+  $('reset').hidden=isC;
+  const i=ALL.indexOf(L);$('nextBtn').hidden=isC||i<0||i===ALL.length-1;
+}
+function open(id){
+  if(id!=='claude'&&!BYID[id])id='claude';
+  if(at)saveCode();
+  at=id;ls.set('cpad-at',at);history=[];
+  if(id==='claude'){claudeNew=false;lesson=claudeLesson||{};ta.value=claudeStore().code||''}
+  else{lesson=BYID[id];ta.value=ls.get('cpad-c-'+id,null)??lesson.start}
+  show();drawNav();lines();setDrawer(false);note('');
+  document.querySelector('.ch[aria-current=true]')?.scrollIntoView({block:'nearest'});
+  term.replaceChildren();out('$ Ready.','dim');
+  window.scrollTo(0,0);
+}
+let resetArm=0;
+$('reset').addEventListener('click',()=>{
+  if(Date.now()-resetArm>4000){resetArm=Date.now();note('Tap Start over again to wipe your code for this lesson.');return}
+  resetArm=0;remember();ta.value=lesson.start;changed();note('Back to the starter code. (Undo brings yours back.)');
+});
+function goNext(){const i=ALL.indexOf(lesson);if(i>=0&&i<ALL.length-1)open(ALL[i+1].id)}
+$('nextBtn').addEventListener('click',goNext);
 
 /* ---------- terminal ---------- */
-function out(text,cls){const sp=document.createElement('span');if(cls)sp.className=cls;sp.textContent=text+'\n';term.append(sp)}
+function out(text,cls){const s=document.createElement('span');if(cls)s.className=cls;s.textContent=text+'\n';term.append(s)}
 function clear(){term.textContent=''}
 
 /* ---------- C runner: picoc (a small C interpreter) in a worker ---------- */
@@ -166,8 +2825,8 @@ postMessage({ready:1});
 try{picocjs.runC(e.data.code,l=>postMessage({line:String(l)}))}catch(err){postMessage({crash:String(err&&err.message||err)})}};`;
 const WURL=URL.createObjectURL(new Blob([WSRC],{type:'text/javascript'}));
 function runC(code){return new Promise(res=>{
-  const w=new Worker(WURL),lines=[];let done=false,t=setTimeout(()=>fin('load'),30000);
-  const fin=why=>{if(done)return;done=true;clearTimeout(t);w.terminate();res({lines,why})};
+  const w=new Worker(WURL),lines=[];let fin_=false,t=setTimeout(()=>fin('load'),30000);
+  const fin=why=>{if(fin_)return;fin_=true;clearTimeout(t);w.terminate();res({lines,why})};
   w.onmessage=e=>{const d=e.data;
     if(d.fail)return fin('load');
     if(d.ready){clearTimeout(t);t=setTimeout(()=>fin('timeout'),4000);return}
@@ -178,61 +2837,52 @@ function runC(code){return new Promise(res=>{
   w.onerror=e=>{e.preventDefault();lines.push('@@CRASH '+(e.message||'crash'));fin('crash')};
   w.postMessage({url:PICOC_URL,code});
 })}
-
-/* picoc gaps, patched without changing what the code means:
-   "x[]" inputs become "*x" (the same thing to C), bool -> int, long long -> long */
-function prep(src){return src.split('\n').map(l=>{
-  if(/^\s*#\s*include\s*"/.test(l)||/^\s*#\s*include\s*<stdbool\.h>/.test(l))return '';
-  return l.replace(/(\b[A-Za-z_]\w*)\s+([A-Za-z_]\w*)\s*\[\s*\](?=\s*[,)])/g,'$1 *$2')
-          .replace(/\blong\s+long\b/g,'long').replace(/\bbool\b/g,'int').replace(/\btrue\b/g,'1').replace(/\bfalse\b/g,'0');
-}).join('\n')}
-const FMT={int:['%d','(int)'],dbl:['%.6f','(double)'],str:['%s',''],chr:['%c','(char)']};
-function harness(tests){
-  let h='\n#include <stdio.h>\nint main(void) {\n';
-  tests.forEach((t,i)=>{const [f,c]=FMT[t.type||'int'];h+=`    { ${t.code||''} printf("@@T${i} ${f}\\n", ${c}(${t.expr})); }\n`});
-  return h+'    printf("@@END\\n");\n    return 0;\n}\n';
-}
-function same(t,got){
-  if(t.type==='dbl')return Math.abs(parseFloat(got)-parseFloat(t.want))<1e-4;
-  if(t.type==='str'||t.type==='chr')return got===String(t.want);
-  return parseInt(got,10)===parseInt(t.want,10);
-}
 function tip(m){
   if(/'(\w+)' is undefined/.test(m))return `You used '${RegExp.$1}', but it was never made.\nMake it first (with its kind, like int), or check the spelling and capitals.`;
   if(/identifier not expected/.test(m))return "C doesn't expect this word here.\nCheck spelling and capitals: C has no 'var', and 'Int' is not 'int'.";
   if(/';' expected/.test(m))return 'Something is missing here or just before.\nOften a ; at the end of a line, or a } or ).';
   if(/parse error/.test(m))return "C couldn't read this part.\nLook for an extra or missing symbol: ( ) { } ; or a quote.";
   if(/identifier expected/.test(m))return 'C wanted a name here. Something is missing or extra.';
+  if(/array initializer/.test(m))return "This pad's runner can't fill a struct with { }.\nSet each field on its own line instead: c.x = 3;";
   if(/divide by zero/i.test(m))return 'Your program divided by zero.';
+  if(/no value returned/.test(m))return 'This function must give something back.\nAdd a return at the end (for main: return 0;).';
+  if(/out of memory/.test(m))return "The runner ran out of room.\nIf a function calls itself inside ? :, use if/else instead.\nOr is something calling itself forever?";
+  if(/bad type declaration/.test(m))return "This pad's runner can't read this kind of declaration.\n(Pointers to functions and some fancy types won't run here.)";
+  if(/goto label/.test(m))return "This pad's runner can't jump backward with goto.\nUse a loop instead.";
+  if(/can't read file/.test(m))return "This pad's runner doesn't have that header file.";
   return 'C found a problem here.';
 }
 
-let lesson={},db=null,threadId=null,busy=false,pending='';
+let db=null,threadId=null,busy=false,pending='';
 function uid(){return Date.now()+'-'+Math.random().toString(36).slice(2,7)}
+function lessonName(){return at==='claude'?(lesson.title||'Lesson')+(lesson.step?' – '+lesson.step:''):'Course lesson '+lesson.n+': '+lesson.t+' ('+(lesson.sec?'K&R §'+lesson.sec:lesson.chapter)+')'}
 
 async function check(mode){
   if(busy)return;busy=true;$('run').disabled=$('debug').disabled=true;
-  clear();out('$ '+(mode==='run'?'run':'debug')+' '+(lesson.file||'code.c'),'dim');
+  clear();out('$ '+(mode==='run'?'run':'debug')+' '+(lesson.file||lesson.f||'code.c'),'dim');
   const code=ta.value;
-  if(db){const stamp=uid();remoteVer=stamp;db.doc('pad/code').set({code,from:'pad',stamp,savedAt:new Date().toString()}).then(()=>{synced=code;changed()}).catch(()=>{})}
+  if(db){const stamp=uid();remoteVer=stamp;db.doc('pad/code').set({code,from:'pad',stamp,lesson:at,lessonName:lessonName(),savedAt:new Date().toString()}).then(()=>{if(at==='claude'&&ta.value===code){synced=code;saveCode()}}).catch(()=>{})}
   let pass=false;
   try{pass=await evaluate(code)}catch(e){out('Something went wrong in the pad: '+e.message,'bad')}
-  if(db)db.doc('pad/status').set({pass,mode,step:lesson.step||'',at:new Date().toString()}).catch(()=>{});
+  if(db)db.doc('pad/status').set({pass,mode,lesson:at,step:lesson.step||'',at:new Date().toString()}).catch(()=>{});
+  if(pass&&at!=='claude'&&!done.has(at)&&(lesson.mode!=='claude'||mode==='run')){done.add(at);ls.set('cpad-done',[...done]);drawNav();if(db)db.doc('pad/progress').set({done:[...done],at:new Date().toString()}).catch(()=>{})}
   if(pass&&mode==='run')await handIn();
   else if(pass)out('\nDebug only: nothing was sent. Tap Run to send it.','dim');
+  if(pass&&at!=='claude'&&!$('nextBtn').hidden){const b=document.createElement('button');b.className='next';b.textContent='Next lesson →';b.onclick=goNext;term.append(b)}
   busy=false;$('run').disabled=$('debug').disabled=false;
 }
 
 async function evaluate(code){
-  if(lesson.mode==='claude'){out("This lesson can't run in the pad.\nTap Run to send it to Claude, who runs it for you.",'tip');return true}
-  const user=prep(code),nUser=code.split('\n').length;
-  let src;
-  if(lesson.mode==='output'){
-    if(!/\bint\s+main\s*\(/.test(user)){out("I can't find main. Every program needs one.",'bad');return false}
-    src=user.replace(/\bint\s+main\s*\([^)]*\)/,'int user_main(void)')+'\nint main(void) { user_main(); printf("@@END\\n"); return 0; }\n';
-  }else src=user+'\n'+harness(lesson.tests||[]);
+  const L=lesson,mode=L.mode||'tests';
+  if(at==='claude'&&!claudeLesson){out('No lesson from Claude yet.\nPick a lesson on the left, or ask Claude in the chat.','tip');return false}
+  if(mode==='claude'){out("This lesson can't run in the pad.\nTap Run to send it to Claude, who checks it for you.",'tip');return true}
+  const B=build(L,code);
+  if(B.error){out("I can't find main. Every program needs one.",'bad');return false}
+  const nUser=B.nUser;
+  if(L.args&&L.args.length)out('$ '+(L.f||'prog').replace(/\.c$/,'')+' '+L.args.join(' '),'dim');
+  if(L.input!=null){out('Input given to your program:','dim');out(String(L.input).replace(/\n$/,''),'you');out('')}
   out('Running…','dim');
-  const r=await runC(src);
+  const r=await runC(B.src);
   term.lastChild.remove();
   if(r.why==='load'){out("Couldn't load the C runner.\nCheck your internet and try again.",'bad');return false}
   if(r.why==='timeout'){out('Your program ran for too long (over 4 seconds).\nMaybe a loop that never ends?','bad');return false}
@@ -240,15 +2890,15 @@ async function evaluate(code){
   if(crash){const m=crash.slice(8);out('✘ Your program crashed: '+m,'bad');out(tip(m),'tip');return false}
   const errAt=r.lines.findIndex(l=>/^file\.c:\d+:\d+ /.test(l));
   if(errAt>=0){
-    const [,ln,col,msg]=r.lines[errAt].match(/^file\.c:(\d+):(\d+) (.*)$/);
-    if(+ln>nUser){out("✘ The tests couldn't use your code.\nDid you change a function's name, or what goes in it?",'bad');out(msg,'dim');return false}
+    let [,ln,col,em]=r.lines[errAt].match(/^file\.c:(\d+):(\d+) (.*)$/);ln=ln-B.shift;
+    if(+ln>nUser){out("✘ The tests couldn't use your code.\nDid you change a function's name, or what goes in it?\nOr is a function missing its return?",'bad');out(em,'dim');return false}
     if(errAt>=2){out(r.lines[errAt-2],'you');out(r.lines[errAt-1],'bad')}
-    out('✘ Line '+ln+': '+msg,'bad');out(tip(msg),'tip');return false;
+    out('✘ Line '+ln+': '+em,'bad');out(tip(em),'tip');return false;
   }
-  if(lesson.mode==='output'){
+  if(mode==='output'){
     const nonl=r.lines.length&&r.lines[r.lines.length-1].endsWith('@@NONL');
     const shown=r.lines.map(l=>l.replace('@@NONL','')).join('\n')+(r.lines.length&&!nonl?'\n':'');
-    const want=lesson.expect||'';
+    const want=L.expect||'';
     out('Your program shows:','dim');out(shown.replace(/\n$/,'')||'(nothing)','you');
     if(shown===want){out('\n✔ Correct!','ok');return true}
     out('\nIt should show:','dim');out(want.replace(/\n$/,''),'ok');
@@ -259,7 +2909,7 @@ async function evaluate(code){
   }
   const got={},extra=[];
   r.lines.forEach(l=>{const m=l.match(/@@T(\d+) (.*)$/);if(m)got[m[1]]=m[2];else if(l.trim())extra.push(l.replace('@@NONL',''))});
-  let ok=0;const ts=lesson.tests||[];
+  let ok=0;const ts=L.tests||[];
   ts.forEach((t,i)=>{const g=got[i],show=t.label||t.expr;
     if(g!==undefined&&same(t,g)){ok++;out('✔ '+show+' → '+t.want,'ok')}
     else out('✘ '+show+' gave '+(g===undefined?'nothing':g)+', should be '+t.want,'bad')});
@@ -269,7 +2919,9 @@ async function evaluate(code){
 }
 
 async function handIn(){
-  const text='✔ '+(lesson.title||'Lesson')+(lesson.step?' – '+lesson.step:'')+' passes in the pad. Please check it and give me the next step.';
+  const text=at==='claude'?'✔ '+lessonName()+' passes in the pad. Please check it and give me the next step.'
+    :lesson.mode==='claude'?'📖 '+lessonName()+": this one can't run in the pad. My code is in pad/code. Please check it."
+    :'✔ '+lessonName()+' passes in the pad. My code is in pad/code. Please check it.';
   const sent=await sendToClaude(text);
   if(sent){out('\nSent to Claude ✓  The answer comes in the chat.','ok');return}
   out('\nI could not reach Claude from here.','tip');
@@ -292,23 +2944,36 @@ async function sendToClaude(text){
 $('run').addEventListener('click',()=>check('run'));
 $('debug').addEventListener('click',()=>check('debug'));
 
+/* ---------- start ---------- */
+open(at||'hello');
+
 (async()=>{
   db=await claude.use('db');
   if(!db){note('Offline: your code is kept on this phone.');return}
   const tm=setTimeout(()=>note('Still connecting…'),10000);
   db.doc('pad/lesson').onSnapshot(s=>{
-    clearTimeout(tm);if(!s.exists)return;lesson=s.data();
-    $('title').textContent=lesson.title||'C code pad';
-    $('file').textContent=lesson.file?('File: '+lesson.file):'';
-    $('task').textContent=lesson.task||'';
+    clearTimeout(tm);if(!s.exists)return;
+    claudeLesson=s.data();
+    const sig=JSON.stringify(claudeLesson);
+    if(ls.get('cpad-cseen','')!==sig){ls.set('cpad-cseen',sig);if(at==='claude'||!ls.get('cpad-at',null)){}claudeNew=true;open('claude');return}
+    if(at==='claude'){lesson=claudeLesson;show()}
+    drawNav();
   },()=>{});
   db.doc('pad/thread').onSnapshot(s=>{if(s.exists)threadId=s.data().threadId||null},()=>{});
   db.doc('pad/code').onSnapshot(s=>{
     if(!s.exists)return;const d=s.data();
     if(d.stamp===remoteVer)return;remoteVer=d.stamp;
-    if(d.from==='pad'&&d.code===ta.value){synced=ta.value;changed();return}
-    if(!dirty()||ta.value===''){remember();ta.value=d.code||'';synced=ta.value;changed();if(d.from==='claude')note('Claude updated the code.')}
-    else{pending=d.code||'';msg.textContent='Claude sent new code. ';const b=document.createElement('button');b.className='ghost';b.style.height='40px';b.textContent='Load it';b.onclick=()=>{remember();ta.value=pending;synced=pending;changed()};msg.append(b)}
+    if(d.from!=='claude')return;
+    const code=String(d.code||'');
+    if(at!=='claude'){
+      const cs=claudeStore();
+      if(cs.code===cs.synced||!cs.code){ls.set('cpad',{code,synced:code});synced=code}
+      msg.textContent='Claude sent new code. ';
+      const b=document.createElement('button');b.className='ghost';b.style.height='40px';b.textContent='Open it';
+      b.onclick=()=>{open('claude');if(ta.value!==code){remember();ta.value=code;synced=code;changed()}};msg.append(b);return;
+    }
+    if(!dirty()||ta.value===''){remember();ta.value=code;synced=code;changed();note('Claude updated the code.')}
+    else{pending=code;msg.textContent='Claude sent new code. ';const b=document.createElement('button');b.className='ghost';b.style.height='40px';b.textContent='Load it';b.onclick=()=>{remember();ta.value=pending;synced=pending;changed()};msg.append(b)}
   },()=>{});
 })();
 }
