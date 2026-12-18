@@ -2805,7 +2805,7 @@ function drawReading(text){
   String(text||'').replace(/\r/g,'').split(/\n\s*\n/).forEach(b=>{
     if(!b.trim())return;const ls_=b.split('\n');let el;
     if(/^## /.test(b)){el=document.createElement('h4');el.textContent=b.slice(3).trim()}
-    else if(ls_.every(l=>/^    /.test(l)||!l.trim())){el=document.createElement('pre');el.textContent=ls_.map(l=>l.slice(4)).join('\n')}
+    else if(ls_.every(l=>/^    /.test(l)||!l.trim())){el=document.createElement('pre');el.innerHTML=paint(ls_.map(l=>l.slice(4)).join('\n').replace(/\n+$/,'')).replace(/\n $/,'')}
     else{el=document.createElement('p');el.textContent=b.trim()}
     box.append(el)});
 }
