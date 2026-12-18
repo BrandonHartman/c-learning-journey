@@ -112,8 +112,11 @@ details:not(.refs) div{padding:0 12px 12px;white-space:pre-wrap;line-height:1.65
 .c-num{color:#f5b35c}.c-pre{color:#c59bff}.c-fn{color:#ffd866}
 textarea::selection{background:rgba(88,101,242,.45)}
 textarea{position:relative;display:block;width:100%;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--head);border:0;outline:0;resize:none;background:transparent;overflow:hidden;min-height:40vh}
-.keys{display:flex;gap:6px;overflow-x:auto;padding:10px 0;position:sticky;bottom:0;background:var(--bg);z-index:3}
-.keys button{flex:none;min-width:46px;height:46px;border:0;border-radius:8px;background:var(--side);color:var(--ink);font:600 20px var(--mono)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px;padding:10px;border-radius:8px;background:var(--deep);border:1px solid var(--line)}
+.symb[aria-expanded=true]{background:var(--sel)}
+.symb i{font-style:normal;display:inline-block;margin-left:4px;transition:transform .15s}
+.symb[aria-expanded=true] i{transform:rotate(180deg)}
+.keys button{flex:none;min-width:44px;height:44px;border:0;border-radius:8px;background:var(--side);color:var(--ink);font:600 20px var(--mono)}
 .keys button:active{background:var(--sel)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 14px}
 .run{height:50px;padding:0 24px;border:0;border-radius:8px;background:#64b2ec;color:var(--runink);font:700 19px var(--sans)}
@@ -183,16 +186,17 @@ textarea{position:relative;display:block;width:100%;color:transparent;-webkit-te
 <div class="mir" id="mir" aria-hidden="true"></div>
 </div>
 
-<div class="keys" id="keys" aria-label="Symbol keys"></div>
 
 <div class="row">
 <button class="run" id="run">▶ Run</button>
 <button class="dbg" id="debug">Debug</button>
 <button class="ghost" id="undo">Undo</button>
+<button class="ghost symb" id="symb" type="button" aria-expanded="false" aria-controls="keys">Symbols<i aria-hidden="true">▾</i></button>
 <button class="ghost" id="reset" hidden>Start over</button>
 <button class="next" id="nextBtn" hidden>Next lesson →</button>
 <span class="msg" id="msg"></span>
 </div>
+<div class="keys" id="keys" aria-label="Symbol keys" hidden></div>
 
 <div class="term" id="term" aria-live="polite"><span class="dim">$ Ready.
 Debug: test your code and see every error.
@@ -2744,6 +2748,10 @@ function typeChar(k){
   put(k+PAIR[k],1);return true;
 }
 function key(k){if(k==='Tab')insert('    ');else if(!typeChar(k))insert(k)}
+const setSymb=o=>{$('keys').hidden=!o;$('symb').setAttribute('aria-expanded',String(o));ls.set('cpad-symb',o)};
+setSymb(!!ls.get('cpad-symb',false));
+$('symb').addEventListener('pointerdown',e=>e.preventDefault());
+$('symb').addEventListener('click',()=>setSymb($('keys').hidden));
 $('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;e.preventDefault();key(b.dataset.k)});
 $('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&e.detail===0)key(b.dataset.k)});
 ta.addEventListener('keydown',e=>{
